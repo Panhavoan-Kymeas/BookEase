@@ -11,6 +11,7 @@ from sqlalchemy import (
     Index,
     String,
     Text,
+    UniqueConstraint,
     column,
     func,
     text,
@@ -66,6 +67,7 @@ class Appointment(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             ondelete="RESTRICT",
             name="fk_appointments_customer_business",
         ),
+        UniqueConstraint("id", "business_id"),  # target of payments' tenant-safe composite FK
         CheckConstraint("end_at > start_at", name="end_after_start"),
         CheckConstraint("blocked_until >= end_at", name="blocked_until_after_end"),
         CheckConstraint("price >= 0", name="price_non_negative"),

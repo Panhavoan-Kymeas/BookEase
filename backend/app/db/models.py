@@ -11,6 +11,7 @@ from app.modules.customers.models import Customer
 from app.modules.employees.models import Employee, EmployeeService
 from app.modules.idempotency.models import IdempotencyRecord
 from app.modules.notifications.models import Notification
+from app.modules.payments.models import Payment
 from app.modules.schedules.models import (
     AvailabilityException,
     EmployeeBreak,
@@ -34,6 +35,7 @@ __all__ = [
     "EmployeeWorkingHours",
     "IdempotencyRecord",
     "Notification",
+    "Payment",
     "RefreshToken",
     "Service",
     "User",

@@ -13,6 +13,8 @@ from app.modules.businesses.router import router as business_router
 from app.modules.customers.router import router as customers_router
 from app.modules.employees.router import public_router as public_employee_router
 from app.modules.employees.router import router as employee_router
+from app.modules.payments.router import business_router as business_payments_router
+from app.modules.payments.router import router as payments_router
 from app.modules.schedules.router import router as schedule_router
 from app.modules.service_catalog.router import public_router as public_service_router
 from app.modules.service_catalog.router import router as service_router
@@ -31,6 +33,8 @@ for router in (
     appointments_router,
     business_appointments_router,
     customers_router,
+    payments_router,
+    business_payments_router,
     public_business_router,
     public_service_router,
     public_employee_router,

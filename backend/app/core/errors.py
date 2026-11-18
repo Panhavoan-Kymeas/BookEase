@@ -49,6 +49,12 @@ class NotFoundError(AppError):
     message = "The requested resource was not found."
 
 
+class PaymentRequiredError(AppError):
+    status_code = 402
+    code = "PAYMENT_FAILED"
+    message = "The payment could not be completed."
+
+
 class ConflictError(AppError):
     status_code = 409
     code = "CONFLICT"

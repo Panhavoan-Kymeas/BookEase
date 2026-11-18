@@ -286,7 +286,7 @@ Append-only audit trail of an appointment's lifecycle.
 Index `(appointment_id, created_at)`. `created_at` defaults to `clock_timestamp()` (not `now()`, which is
 fixed per transaction) so several events written in one transaction keep their order.
 
-### payments  [Phase 6]
+### payments  [✔ 0008]
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
@@ -296,12 +296,13 @@ fixed per transaction) so several events written in one transaction keep their o
 | currency | char(3) | |
 | status | varchar CHECK in (`SUCCEEDED`,`FAILED`,`REFUNDED`) | |
 | method | varchar default `SIMULATED_CARD` | |
-| failure_reason | varchar null | |
+| failure_reason | varchar(100) null | e.g. `card_declined` |
 | provider_reference | varchar(64) | simulated gateway transaction id |
 | refunded_at | timestamptz null | |
 | created_by_user_id | uuid null FK → users SET NULL | |
 | created_at, updated_at | timestamptz | |
 
+`appointments` gained `UNIQUE(id, business_id)` in `0008` as the composite-FK target.
 Constraints: partial `UNIQUE(appointment_id) WHERE status = 'SUCCEEDED'` — an appointment can never be
 charged twice, even under concurrent requests. Indexes: `(appointment_id)`, `(business_id, created_at)` — payment history and revenue reports.
 

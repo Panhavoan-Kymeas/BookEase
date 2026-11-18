@@ -64,7 +64,8 @@ def committed_shop(engine: Engine, monkeypatch: pytest.MonkeyPatch):
     with engine.begin() as conn:  # this data was really committed: remove it
         conn.execute(
             text(
-                "TRUNCATE idempotency_records, appointment_events, appointments, customers, "
+                "TRUNCATE payments, notifications, idempotency_records, appointment_events, "
+                "appointments, customers, "
                 "employee_working_hours, employee_services, employees, services, "
                 "businesses, users CASCADE"
             )
@@ -130,3 +131,38 @@ def test_concurrent_duplicate_idempotency_key_creates_one_appointment(
     assert booked[0].split(":")[1] == replayed[0].split(":")[1]  # same appointment
     with Session(engine) as db:
         assert db.scalar(text("SELECT count(*) FROM appointments")) == 1
+
+
+def test_concurrent_payments_for_one_appointment_charge_once(engine: Engine, committed_shop):
+    """Two simultaneous pay requests (e.g. two devices): exactly one SUCCEEDED payment."""
+    from app.modules.payments import service as payments
+    from app.modules.payments.schemas import PaymentCreate
+
+    business, service, employees, users = committed_shop
+    data = AppointmentCreate(
+        business_id=business.id, service_id=service.id, start_at=START, employee_id=employees[0].id
+    )
+    with Session(engine, expire_on_commit=False) as db:
+        appointment = appointments.book(db, users[0], data)
+    request = PaymentCreate(appointment_id=appointment.id, card_token="tok_success")
+    barrier = threading.Barrier(2)
+    results: list[str] = []
+
+    def attempt() -> None:
+        with Session(engine, expire_on_commit=False) as db:
+            barrier.wait()
+            try:
+                payments.pay(db, users[0], request)
+                outcome = "paid"
+            except ConflictError as error:
+                outcome = error.code
+        results.append(outcome)
+
+    threads = [threading.Thread(target=attempt) for _ in range(2)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=30)
+    assert sorted(results) == ["ALREADY_PAID", "paid"]
+    with Session(engine) as db:
+        assert db.scalar(text("SELECT count(*) FROM payments WHERE status = 'SUCCEEDED'")) == 1

@@ -130,10 +130,10 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
 ### Payments (simulated)
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
-| POST | `/payments` | C or S | pay appointment with test `card_token` | 6 |
-| GET | `/payments` | U | my payment history | 6 |
-| GET | `/businesses/{business_id}/payments?date_from=&date_to=&status=` | A | business payment history | 6 |
-| POST | `/payments/{payment_id}/refund` | A | simulated refund | 6 |
+| POST | `/payments` | C or S | pay appointment with test `card_token` | ✔ 6 |
+| GET | `/payments` | U | my payment history | ✔ 6 |
+| GET | `/businesses/{business_id}/payments?date_from=&date_to=&status=` | A | business payment history | ✔ 6 |
+| POST | `/businesses/{business_id}/payments/{payment_id}/refund` | A | simulated refund (path is business-scoped so RBAC uses the business role) | ✔ 6 |
 
 ### Reports
 | Method | Path | Auth | Purpose | Phase |
@@ -172,3 +172,10 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
 - Appointment responses embed `business`, `service`, `employee`, `customer` as `{id, name}` plus
   `business_timezone`, loaded in the same query (no N+1; tested).
 - `/status` accepts `CONFIRMED`, `COMPLETED`, `NO_SHOW`; cancelling uses `/cancel`.
+
+### Phase 6 behaviour notes — payments (simulated)
+- `POST /payments` `{appointment_id, card_token}` → `201` payment (amount = appointment price
+  snapshot) · `402 CARD_DECLINED` (`tok_decline`; failed attempt recorded, `details.payment_id`) ·
+  `409 ALREADY_PAID` / `NOT_PAYABLE` · `422 INVALID_CARD_TOKEN`. Optional `Idempotency-Key`.
+- Appointment responses include `paid: bool`.
+- Cancelling a paid appointment refunds it automatically.

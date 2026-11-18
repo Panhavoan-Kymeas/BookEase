@@ -61,6 +61,7 @@ class AppointmentRead(BaseModel):
     cancelled_by: CancelledBy | None
     cancelled_at: datetime | None
     created_at: datetime
+    paid: bool = False  # a SUCCEEDED (simulated) payment exists
 
 
 class EventRead(BaseModel):

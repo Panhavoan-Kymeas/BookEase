@@ -67,7 +67,7 @@ PostgreSQL-specific and are exactly what must be tested.
 | Concurrency | N simultaneous bookings, same employee & overlapping slot → exactly 1 succeeds | ☑ `test_concurrent_bookings_for_same_employee_exactly_one_wins` |
 | Concurrency | simultaneous auto-assign bookings → distinct employees | ☑ `test_concurrent_auto_assignment_uses_each_free_employee_once` |
 | Concurrency | concurrent duplicate idempotency key → one appointment | ☑ `test_concurrent_duplicate_idempotency_key_creates_one_appointment` |
-| Concurrency | concurrent payments for one appointment → one SUCCEEDED | ☐ |
+| Concurrency | concurrent payments for one appointment → one SUCCEEDED | ☑ `test_concurrent_payments_for_one_appointment_charge_once` |
 | Performance | pagination (limits, totals, ordering) | ☑ `test_public_listing_pagination (more per list endpoint later)` |
 | Performance | query count constant for list endpoints | ☑ employees, availability, my appointments (`*_query_count_is_constant`) |
 | Jobs | notification sent once under duplicate task execution; retry → FAILED after max attempts | ☐ |

@@ -343,7 +343,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 | 3 Business management | employees, invitations, services, assignments, working hours, breaks, exceptions; dashboard pages for these | CRUD + permission tests pass | ☑ |
 | 4 Appointments | availability engine + endpoint, booking (specific/auto), exclusion constraint, transitions, cancel, reschedule, history, customers; booking wizard + customer pages | booking + concurrency tests pass | ☑ |
 | 5 Engineering | idempotency, Redis caching + invalidation, rate limiting, Celery notifications/reminders/cleanup, index verification with EXPLAIN ANALYZE, N+1 tests | related tests pass; EXPLAIN findings documented | ☑ |
-| 6 Payments & dashboard | simulated payments/refunds, reports, dashboard overview/calendar, staff booking on behalf, customer search | tests pass; dashboard usable | ☐ |
+| 6 Payments & dashboard | simulated payments/refunds, reports, dashboard overview/calendar, staff booking on behalf, customer search | tests pass; dashboard usable | ◐ |
 | 7 Refinement | security review, performance investigation, test gaps, docs review, seed data | all checklists green | ☐ |
 
 ### Completed
@@ -393,10 +393,15 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **200 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **211 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
-- (none)
+- ◐ **Phase 6 payments & dashboard:** simulated payments done — `tok_success`/`tok_decline`,
+  amount from the price snapshot, appointment row lock + partial unique index against double
+  charging (concurrency-tested), `402 CARD_DECLINED` with the failed attempt recorded, optional
+  idempotency key, ADMIN refunds, automatic refund on cancellation, payment history (mine /
+  business), `paid` flag on appointments; migration `0008`. Pending: reports, dashboard overview
+  and calendar, walk-in customers and staff booking on behalf, payment UI.
 
 ### Pending
 - Phases 6–7.

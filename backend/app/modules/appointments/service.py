@@ -49,6 +49,7 @@ from app.modules.employees.models import Employee
 from app.modules.idempotency import service as idempotency
 from app.modules.idempotency.models import IdempotencyRecord
 from app.modules.notifications.models import NotificationType
+from app.modules.payments.service import paid_appointment_ids
 from app.modules.service_catalog.models import Service
 from app.modules.users.models import User
 
@@ -90,7 +91,7 @@ def _with_refs(stmt: Select[Any]) -> Select[Any]:
     )
 
 
-def to_read(a: Appointment) -> AppointmentRead:
+def to_read(a: Appointment, paid: bool = False) -> AppointmentRead:
     return AppointmentRead(
         id=a.id,
         business=NamedRef(id=a.business.id, name=a.business.name),
@@ -108,6 +109,7 @@ def to_read(a: Appointment) -> AppointmentRead:
         cancelled_by=a.cancelled_by,
         cancelled_at=a.cancelled_at,
         created_at=a.created_at,
+        paid=paid,
     )
 
 
@@ -115,7 +117,7 @@ def reload(db: Session, appointment_id: uuid.UUID) -> AppointmentRead:
     appointment = db.scalars(
         _with_refs(select(Appointment)).where(Appointment.id == appointment_id)
     ).one()
-    return to_read(appointment)
+    return to_read(appointment, appointment.id in paid_appointment_ids(db, [appointment.id]))
 
 
 class Actor(StrEnum):
@@ -180,7 +182,8 @@ def list_my_appointments(
     if status is not None:
         stmt = stmt.where(Appointment.status == status)
     items, total = paginate(db, _with_refs(stmt.order_by(Appointment.id)), params)
-    return [to_read(a) for a in items], total
+    paid = paid_appointment_ids(db, [a.id for a in items])  # one query per page
+    return [to_read(a, a.id in paid) for a in items], total
 
 
 @dataclass
@@ -209,7 +212,8 @@ def list_business_appointments(
         stmt = stmt.where(Appointment.status == filters.status)
     order = Appointment.start_at.desc() if filters.descending else Appointment.start_at
     items, total = paginate(db, _with_refs(stmt.order_by(order, Appointment.id)), params)
-    return [to_read(a) for a in items], total
+    paid = paid_appointment_ids(db, [a.id for a in items])  # one query per page
+    return [to_read(a, a.id in paid) for a in items], total
 
 
 def list_events(db: Session, appointment_id: uuid.UUID) -> list[AppointmentEvent]:
@@ -490,6 +494,9 @@ def cancel(
     )
     appointment.cancellation_reason = reason
     _event(db, appointment, EventType.CANCELLED, user, previous.value, {"reason": reason})
+    from app.modules.payments.service import refund_on_cancel  # avoid an import cycle
+
+    refund_on_cancel(db, appointment, user)  # simulated refund, same transaction
     notify(
         db,
         load_with_refs(db, appointment.id),

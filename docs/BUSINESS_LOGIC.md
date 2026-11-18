@@ -156,10 +156,11 @@ Implemented as a single transition table in the appointments domain; invalid tra
 `409 INVALID_STATUS_TRANSITION`. Every transition is recorded in `appointment_events` in the same
 transaction. Status updates lock the row (`SELECT ... FOR UPDATE`) to serialize concurrent changes.
 
-## 9. Cancellation — *Implemented except refund (Phase 6) and notification (Phase 5)*
+## 9. Cancellation — *Implemented*
 1. Lock appointment row; check permission and transition.
 2. Set `CANCELLED`, `cancelled_at`, `cancelled_by`, `cancellation_reason`.
-3. If a `SUCCEEDED` payment exists → simulated refund in the same transaction (`REFUNDED`).
+3. If a `SUCCEEDED` payment exists → simulated refund in the same transaction (`REFUNDED`,
+   event `REFUNDED` after `CANCELLED`). *Implemented* — also for the system's stale-PENDING expiry.
 4. Insert event + `CANCELLATION` notification; commit; enqueue; bump availability cache version.
 
 ## 10. Rescheduling — *Implemented except notification (Phase 5)*. Duration, buffer and price stay as booked; automatic reassignment on reschedule is not offered (same employee unless `employee_id` is given)
@@ -173,7 +174,7 @@ so references (payments, notifications) remain valid.
 4. Event `RESCHEDULED` with old/new times + `RESCHEDULE` notification; commit.
 5. The reminder `dedupe_key` includes `start_at`, so a rescheduled appointment gets a fresh reminder.
 
-## 11. Simulated payments
+## 11. Simulated payments — *Implemented* (`app/modules/payments/`; tests `test_payments.py`, concurrency in `test_booking_concurrency.py`)
 - `POST /payments` with `appointment_id` and a test `card_token`:
   `tok_success` → `SUCCEEDED`; `tok_decline` → `FAILED` (`card_declined`); anything else → `422`.
 - Amount = appointment price snapshot (client cannot choose the amount).
@@ -182,7 +183,13 @@ so references (payments, notifications) remain valid.
   The partial unique index on `(appointment_id) WHERE status='SUCCEEDED'` is the hard guarantee
   against double charging.
 - Refund (ADMIN+): lock payment row, `SUCCEEDED → REFUNDED`, event; anything else → `409`.
-- Failed payments are recorded (history) and do not change appointment status.
+- Failed payments are recorded (history) and do not change appointment status. The API answers
+  `402 CARD_DECLINED` with `details.payment_id`; the failed row is committed before the error.
+- Payable statuses: PENDING, CONFIRMED, COMPLETED (pay before or after the visit); otherwise
+  `409 NOT_PAYABLE`. Who: the owning customer or any member of the business.
+- Optional `Idempotency-Key` (same mechanism as booking). A declined attempt does not consume the
+  key; only a successful payment is replayed.
+- A refunded appointment can be paid again (the unique index only covers `SUCCEEDED`).
 
 ## 12. Notifications — *Implemented* (`app/modules/notifications/`, `appointments/notifications.py`; tests `test_notifications.py`)
 1. Business operations insert a `notifications` row (status `PENDING`, unique `dedupe_key`) **in the
