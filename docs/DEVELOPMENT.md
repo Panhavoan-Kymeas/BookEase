@@ -103,6 +103,15 @@ docker compose run --rm api ruff check . && docker compose run --rm api ruff for
 cd frontend && pnpm lint && pnpm typecheck && pnpm format:check && pnpm build
 ```
 
+## 4a. Diagrams
+
+`docs/diagrams/*.drawio.svg` are draw.io *editable SVGs*: GitHub renders them, and draw.io
+(app.diagrams.net or the VS Code extension) opens them for editing. Regenerate with
+`scripts/diagrams/build.sh` (standard-library Python; needs the `db` container running and
+migrated). After a migration run `scripts/diagrams/build.sh erd`, which rebuilds only the ERD from
+the live schema. The use-case and user-flow diagrams are also generated, but if you edit them in
+draw.io, don't regenerate them (that would overwrite your edits).
+
 ## 5. Conventions
 - Python: ruff (lint + format, line length 100), type hints everywhere, `snake_case`.
 - TypeScript: strict mode, ESLint + Prettier, `PascalCase` components, `camelCase` functions.

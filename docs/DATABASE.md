@@ -4,6 +4,8 @@
 > Keep this document in sync with the SQLAlchemy models (`backend/app/modules/*/models.py`) and
 > Alembic migrations, and update the ER diagram in
 > [../PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md#4-database-design).
+> Full crow's foot ERD with every column: [diagrams/erd.drawio.svg](diagrams/erd.drawio.svg),
+> regenerated from the live schema with `scripts/diagrams/build.sh erd`.
 
 ## 1. Conventions
 

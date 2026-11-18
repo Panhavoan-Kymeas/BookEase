@@ -464,7 +464,8 @@ per employee at a time · single currency per business · businesses are deactiv
 3. Store instants in UTC; convert with the business timezone only at schedule/presentation boundaries.
 4. Services own transactions; enqueue tasks and invalidate caches only after commit.
 5. Booking never trusts cached availability.
-6. Schema changes only via reviewed Alembic migrations, with DATABASE.md and the ER diagram updated.
+6. Schema changes only via reviewed Alembic migrations, with DATABASE.md and the ER diagram updated
+   (Mermaid below + `scripts/diagrams/build.sh erd` for `docs/diagrams/erd.drawio.svg`).
 7. Docs are updated in the same task as the code; nothing is marked done without passing tests.
 
 **Known limitations:** fixed-window rate limiting allows edge bursts; rate limiting and caching fail
