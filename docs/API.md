@@ -138,8 +138,8 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
 ### Reports
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
-| GET | `/businesses/{business_id}/reports/summary?date_from=&date_to=` | A | counts by status, by employee, utilization | 6 |
-| GET | `/businesses/{business_id}/reports/revenue?date_from=&date_to=&group_by=day\|week\|month` | A | revenue (succeeded − refunded) per period, in business timezone | 6 |
+| GET | `/businesses/{business_id}/reports/summary?date_from=&date_to=` | A | counts by status, by employee, utilization | ✔ 6 |
+| GET | `/businesses/{business_id}/reports/revenue?date_from=&date_to=&group_by=day\|week\|month` | A | revenue (succeeded − refunded) per period, in business timezone | ✔ 6 |
 
 ### Notes on design choices
 - `/public/...` vs `/businesses/...` split: see ENGINEERING_DECISIONS.md D5.
@@ -179,3 +179,11 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
   `409 ALREADY_PAID` / `NOT_PAYABLE` · `422 INVALID_CARD_TOKEN`. Optional `Idempotency-Key`.
 - Appointment responses include `paid: bool`.
 - Cancelling a paid appointment refunds it automatically.
+
+### Phase 6 behaviour notes — reports
+- `date_from`/`date_to` are **local dates in the business timezone**, inclusive, ≤ 366 days.
+- Summary: `by_status` (all statuses, zero-filled) and `by_employee` with `booked_minutes`
+  (PENDING/CONFIRMED/COMPLETED service time, buffers excluded), `working_minutes` from the same
+  schedule engine as availability, and `utilization` (`null` when not scheduled).
+- Revenue: per `day|week|month` bucket in the business timezone — `gross` (payments taken, incl.
+  later refunded), `refunds` (by refund time), `net`; plus `total_net`. Amounts are simulated.

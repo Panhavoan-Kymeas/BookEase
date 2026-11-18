@@ -393,14 +393,16 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **211 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **214 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
 - ◐ **Phase 6 payments & dashboard:** simulated payments done — `tok_success`/`tok_decline`,
   amount from the price snapshot, appointment row lock + partial unique index against double
   charging (concurrency-tested), `402 CARD_DECLINED` with the failed attempt recorded, optional
   idempotency key, ADMIN refunds, automatic refund on cancellation, payment history (mine /
-  business), `paid` flag on appointments; migration `0008`. Pending: reports, dashboard overview
+  business), `paid` flag on appointments; migration `0008`. Reports: summary (by status, per-employee
+  utilization from the schedule engine) and revenue (gross/refunds/net per day/week/month in the
+  business timezone). Pending: dashboard overview
   and calendar, walk-in customers and staff booking on behalf, payment UI.
 
 ### Pending
