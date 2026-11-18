@@ -147,3 +147,17 @@ frontend/
 - All times are displayed in the **business** timezone (with the zone shown), not the browser's.
 - Every data view handles loading, error (with retry) and empty states via shared components.
 - API error envelope → typed `ApiError`; field-level `details` mapped onto form fields.
+
+## 4. Why a modular monolith, and the scaling path
+
+- **Modular monolith, not microservices.** Booking needs atomic writes across several tables
+  (appointment, events, idempotency record, notification outbox, payment refund) under one
+  database constraint. A single service with one PostgreSQL database keeps that a local
+  transaction. Module boundaries (`router → service → repository/models` per domain) keep the
+  option to split later.
+- **Scaling path (not deployed; the design allows it):** the API is stateless (JWT access tokens,
+  refresh tokens and rate-limit counters in the DB/Redis), so replicas can run behind a load
+  balancer. Double-booking safety comes from the database constraint, so it holds across replicas
+  without distributed locks. Public availability reads are cached in Redis and could also move to a
+  read replica. Celery workers scale horizontally; `SKIP LOCKED` keeps concurrent workers from
+  sending the same notification at once.
