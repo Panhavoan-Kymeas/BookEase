@@ -378,7 +378,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **183 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **184 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
 - ◐ **Phase 5 engineering:** idempotency for `POST /appointments` done (record in the same
@@ -386,7 +386,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   frontend sends a key per booking choice; migration `0005`; incl. concurrent double-submit test);
   Redis fixed-window rate limiting on login/register/availability/booking (fails open, trusted-proxy
   aware); Redis cache for public availability with per-business version invalidated after commit.
-  Pending: caching of public profile/services, notifications/reminders/stale-PENDING
+  Public profile and services are cached under the same version. Pending: notifications/reminders/stale-PENDING
   expiry, EXPLAIN ANALYZE index verification.
 
 ### Pending

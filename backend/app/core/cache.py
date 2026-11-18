@@ -81,3 +81,18 @@ def _bump_after_commit(session: Session) -> None:
 @event.listens_for(Session, "after_rollback")
 def _discard_on_rollback(session: Session) -> None:
     session.info.pop(_PENDING, None)
+
+
+PUBLIC_TTL_SECONDS = 600
+
+
+def cached_public(business_id: uuid.UUID, name: str, ttl_seconds: int, compute):  # type: ignore[no-untyped-def]
+    """Cache-aside for public per-business data, keyed by the business's version number, so every
+    invalidation of the business (see `invalidate_availability`) also invalidates this."""
+    key = f"pub:{business_id}:v{availability_version(business_id)}:{name}"
+    cached = get_json(key)
+    if cached is not None:
+        return cached
+    value = compute()
+    set_json(key, value, ttl_seconds)
+    return value

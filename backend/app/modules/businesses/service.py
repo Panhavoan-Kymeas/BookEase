@@ -14,7 +14,7 @@ from app.core import cache
 from app.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from app.core.pagination import PageParams, paginate
 from app.modules.businesses.models import Business, BusinessMember, BusinessStatus, MemberRole
-from app.modules.businesses.schemas import BusinessCreate, BusinessUpdate
+from app.modules.businesses.schemas import BusinessCreate, BusinessPublic, BusinessUpdate
 from app.modules.users.models import User
 
 logger = logging.getLogger(__name__)
@@ -87,6 +87,18 @@ def get_public_business(db: Session, business_id: uuid.UUID) -> Business:
     if business is None or business.status != BusinessStatus.ACTIVE:
         raise NotFoundError("Business not found.")
     return business
+
+
+def get_public_business_cached(db: Session, business_id: uuid.UUID) -> dict:  # type: ignore[type-arg]
+    """Public profile as JSON, cached 10 min; invalidated after commit of a business update."""
+    return cache.cached_public(  # type: ignore[no-any-return]
+        business_id,
+        "profile",
+        cache.PUBLIC_TTL_SECONDS,
+        lambda: BusinessPublic.model_validate(get_public_business(db, business_id)).model_dump(
+            mode="json"
+        ),
+    )
 
 
 # --- Memberships --------------------------------------------------------------------------

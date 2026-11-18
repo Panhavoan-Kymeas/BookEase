@@ -102,3 +102,26 @@ def test_cache_fails_open(client: TestClient, shop, monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(cache, "get_redis", lambda: Broken())
     assert get(client, business, service).status_code == 200
     assert availability.CACHE_TTL_SECONDS == 60
+
+
+def test_public_profile_and_services_cached_and_invalidated(
+    client: TestClient, shop, count_queries
+):
+    team, business, service, _ = shop
+    profile_url = f"/api/v1/public/businesses/{business.id}"
+    services_url = f"{profile_url}/services"
+    assert client.get(profile_url).status_code == 200
+    first_services = client.get(services_url).json()
+    with count_queries() as counter:
+        client.get(profile_url)
+    assert counter.count == 0
+
+    owner = auth_headers(team["owner"])
+    client.patch(f"/api/v1/businesses/{business.id}", json={"name": "Renamed"}, headers=owner)
+    assert client.get(profile_url).json()["name"] == "Renamed"
+    client.patch(
+        f"/api/v1/businesses/{business.id}/services/{service.id}",
+        json={"name": "New name"},
+        headers=owner,
+    )
+    assert client.get(services_url).json()[0]["name"] == "New name" != first_services[0]["name"]

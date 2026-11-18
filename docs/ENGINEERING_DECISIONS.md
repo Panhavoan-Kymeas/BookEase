@@ -103,7 +103,7 @@ context) and migrations. Revisit if the project grows.
 
 ## Part B — Core backend concepts
 
-### Redis caching — *Accepted; availability implemented* (`app/core/cache.py`, `availability/service.py::get_availability_cached`). Profile/services caching still pending
+### Redis caching — *Accepted, implemented* (`app/core/cache.py`; availability, public profile, public services)
 1. **Problem:** public business pages, service lists and availability are read far more often than
    they change; availability is the most expensive computation in the system.
 2. **Where:** `app/core/cache.py` (helpers), used by `businesses`, `service_catalog`, `availability` services.
@@ -122,8 +122,11 @@ context) and migrations. Revisit if the project grows.
 as a miss (fail-open). Short socket timeouts keep the request from hanging.
 
 ### Cache invalidation — *Accepted; availability version implemented*
-- Profile/services: explicit `DEL` after the commit of any update to the business, a service or an
-  employee-service assignment.
+- Profile/services: **as implemented**, these keys (`pub:{biz}:v{ver}:profile|services`, 10 min)
+  embed the same per-business version as availability instead of using explicit `DEL`s — one
+  invalidation mechanism, at the cost of also dropping them on bookings (cheap to recompute).
+  The services endpoint still checks the business status live, so a deactivated business 404s
+  immediately.
 - Availability: **version key** `avail:{biz}:ver` incremented (`INCR`) after any appointment,
   schedule, exception, employee or service change in that business. The version is part of every
   availability key, so all cached availability of the business is invalidated in O(1) without `SCAN`;

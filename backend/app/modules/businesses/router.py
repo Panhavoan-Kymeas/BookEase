@@ -71,7 +71,7 @@ def discover_businesses(
 
 @public_router.get("/{business_id}", response_model=BusinessPublic)
 def get_public_business(business_id: uuid.UUID, db: DbSession):
-    return service.get_public_business(db, business_id)
+    return service.get_public_business_cached(db, business_id)
 
 
 def _invitation_read(invitation: BusinessInvitation) -> InvitationRead:

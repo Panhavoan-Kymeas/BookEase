@@ -39,5 +39,5 @@ def update_service(service_id: uuid.UUID, data: ServiceUpdate, ctx: AdminContext
 
 @public_router.get("", response_model=list[ServicePublic])
 def list_public_services(business_id: uuid.UUID, db: DbSession):
-    get_public_business(db, business_id)
-    return service.list_services(db, business_id, active_only=True)
+    get_public_business(db, business_id)  # 404 unless ACTIVE (not cached: status must be live)
+    return service.list_public_services_cached(db, business_id)
