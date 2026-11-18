@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core import clock
-from app.core.security import hash_token
+from app.core.security import create_access_token, hash_token
 from app.modules.auth.models import RefreshToken
 from app.modules.auth.router import REFRESH_COOKIE
 from app.modules.users.models import User
@@ -122,8 +122,9 @@ def test_expired_token_is_unauthorized(
     user = make_user(db_session)
     past = clock.now() - timedelta(hours=1)
     monkeypatch.setattr(clock, "now", lambda: past)
-    headers = auth_headers(user)  # issued an hour ago, valid for 15 minutes
+    token, _ = create_access_token(user.id)  # issued an hour ago, valid for 15 minutes
     monkeypatch.undo()
+    headers = {"Authorization": f"Bearer {token}"}
 
     response = client.get(ME, headers=headers)
     assert response.status_code == 401

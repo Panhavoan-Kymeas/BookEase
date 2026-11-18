@@ -1,0 +1,156 @@
+"""Loads schedule data in a fixed number of queries and runs the pure engine."""
+
+import uuid
+from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session
+
+from app.core import clock
+from app.core.errors import BusinessRuleError, NotFoundError
+from app.modules.availability.engine import (
+    ExceptionRule,
+    Interval,
+    ScheduleData,
+    Slot,
+    WeeklyRule,
+    compute_slots,
+)
+from app.modules.businesses.models import Business
+from app.modules.businesses.service import get_public_business
+from app.modules.employees.models import Employee, EmployeeService
+from app.modules.schedules.models import AvailabilityException, EmployeeBreak, EmployeeWorkingHours
+from app.modules.service_catalog.models import Service
+
+MAX_DAYS = 31
+
+
+def eligible_employee_ids(
+    db: Session, business_id: uuid.UUID, service_id: uuid.UUID
+) -> list[uuid.UUID]:
+    stmt = (
+        select(Employee.id)
+        .join(EmployeeService, EmployeeService.employee_id == Employee.id)
+        .where(
+            Employee.business_id == business_id,
+            Employee.is_active.is_(True),
+            EmployeeService.service_id == service_id,
+        )
+        .order_by(Employee.display_name, Employee.id)
+    )
+    return list(db.scalars(stmt))
+
+
+def load_busy(
+    db: Session, employee_ids: list[uuid.UUID], start: datetime, end: datetime
+) -> dict[uuid.UUID, list[Interval]]:
+    """[start_at, blocked_until) of active appointments overlapping the window — one query."""
+    from app.modules.appointments.models import ACTIVE_STATUSES, Appointment
+
+    busy: dict[uuid.UUID, list[Interval]] = {}
+    rows = db.execute(
+        select(Appointment.employee_id, Appointment.start_at, Appointment.blocked_until).where(
+            Appointment.employee_id.in_(employee_ids),
+            Appointment.status.in_(ACTIVE_STATUSES),
+            Appointment.start_at < end,
+            Appointment.blocked_until > start,
+        )
+    )
+    for employee_id, start_at, blocked_until in rows:
+        busy.setdefault(employee_id, []).append((start_at, blocked_until))
+    return busy
+
+
+def load_schedule_data(
+    db: Session,
+    business: Business,
+    employee_ids: list[uuid.UUID],
+    first_day: date,
+    last_day: date,
+) -> ScheduleData:
+    data = ScheduleData(timezone=ZoneInfo(business.timezone))
+    if not employee_ids:
+        return data
+    for model, target in ((EmployeeWorkingHours, data.hours), (EmployeeBreak, data.breaks)):
+        for row in db.scalars(select(model).where(model.employee_id.in_(employee_ids))):
+            target[row.employee_id].append(WeeklyRule(row.weekday, row.start_time, row.end_time))
+    exceptions = db.scalars(
+        select(AvailabilityException).where(
+            AvailabilityException.business_id == business.id,
+            or_(
+                AvailabilityException.employee_id.is_(None),
+                AvailabilityException.employee_id.in_(employee_ids),
+            ),
+            AvailabilityException.start_date <= last_day,
+            AvailabilityException.end_date >= first_day,
+        )
+    )
+    data.exceptions = [
+        ExceptionRule(e.employee_id, e.kind, e.start_date, e.end_date, e.start_time, e.end_time)
+        for e in exceptions
+    ]
+    # One day of margin on both sides covers any timezone offset.
+    window_start = datetime.combine(first_day - timedelta(days=1), datetime.min.time(), UTC)
+    window_end = datetime.combine(last_day + timedelta(days=2), datetime.min.time(), UTC)
+    data.busy.update(load_busy(db, employee_ids, window_start, window_end))
+    return data
+
+
+def booking_window(business: Business) -> tuple[datetime, datetime]:
+    now = clock.now()
+    return (
+        now + timedelta(minutes=business.booking_min_notice_minutes),
+        now + timedelta(days=business.booking_max_advance_days),
+    )
+
+
+def get_bookable_service(db: Session, business_id: uuid.UUID, service_id: uuid.UUID) -> Service:
+    service = db.scalar(
+        select(Service).where(
+            Service.id == service_id, Service.business_id == business_id, Service.is_active
+        )
+    )
+    if service is None:
+        raise NotFoundError("Service not found.")
+    return service
+
+
+def get_availability(
+    db: Session,
+    business_id: uuid.UUID,
+    service_id: uuid.UUID,
+    employee_id: uuid.UUID | None,
+    date_from: date | None,
+    days: int,
+) -> tuple[Business, list[Slot], date]:
+    business = get_public_business(db, business_id)  # 404 unless ACTIVE
+    service = get_bookable_service(db, business_id, service_id)
+    if not 1 <= days <= MAX_DAYS:
+        raise BusinessRuleError(f"days must be between 1 and {MAX_DAYS}.", code="INVALID_RANGE")
+    tz = ZoneInfo(business.timezone)
+    first_day = date_from or clock.now().astimezone(tz).date()
+
+    employees = eligible_employee_ids(db, business_id, service_id)
+    if employee_id is not None:
+        if employee_id not in employees:
+            raise BusinessRuleError(
+                "This employee does not offer the selected service.", code="EMPLOYEE_NOT_ELIGIBLE"
+            )
+        employees = [employee_id]
+
+    last_day = first_day + timedelta(days=days - 1)
+    data = load_schedule_data(db, business, employees, first_day, last_day)
+    earliest, latest = booking_window(business)
+    slots = compute_slots(
+        data,
+        employees,
+        first_day,
+        days,
+        timedelta(minutes=service.duration_minutes),
+        timedelta(minutes=service.buffer_minutes),
+        business.slot_interval_minutes,
+        earliest,
+        latest,
+    )
+    return business, slots, first_day

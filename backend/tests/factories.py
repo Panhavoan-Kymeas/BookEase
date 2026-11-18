@@ -6,10 +6,12 @@ data intact when the code under test rolls back its own transaction after an exp
 
 import itertools
 import uuid
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
+from app.core import clock
 from app.core.security import create_access_token, hash_password
 from app.modules.businesses.models import Business, BusinessMember, MemberRole
 from app.modules.employees.models import Employee, EmployeeService
@@ -71,7 +73,14 @@ def add_member(db: Session, business: Business, user: User, role: MemberRole) ->
 
 
 def auth_headers(user: User) -> dict[str, str]:
-    token, _ = create_access_token(user.id)
+    # PyJWT validates iat/exp against the real time, so tokens are always issued with the real
+    # clock, even in tests that freeze `clock.now` for business rules.
+    frozen = clock.now
+    clock.now = lambda: datetime.now(UTC)
+    try:
+        token, _ = create_access_token(user.id)
+    finally:
+        clock.now = frozen
     return {"Authorization": f"Bearer {token}"}
 
 

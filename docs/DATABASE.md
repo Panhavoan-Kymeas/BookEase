@@ -189,7 +189,7 @@ Date-based overrides: days off, holidays, vacations, temporary schedule changes.
 Additional CHECKs: `kind = 'CUSTOM_HOURS'` requires times and a non-NULL `employee_id` (business-wide rows may only be `UNAVAILABLE`).
 Index `(business_id, start_date, end_date)` — serves the per-business date-range listing; to be re-validated with `EXPLAIN ANALYZE` in Phase 5 (tables are small per business, so it may turn out unnecessary).
 
-### customers  [Phase 4]
+### customers  [✔ 0004]
 Business-scoped customer records. The same person booking at two businesses has two customer rows —
 each business owns its own customer data (notes, history), which is the isolation requirement.
 
@@ -207,7 +207,7 @@ each business owns its own customer data (notes, history), which is the isolatio
 Constraints: `UNIQUE(id, business_id)`; partial `UNIQUE(business_id, user_id) WHERE user_id IS NOT NULL`; partial `UNIQUE(business_id, email) WHERE email IS NOT NULL`. Index `(user_id)` — "my appointments" for a logged-in customer across businesses.
 Customer search index (e.g. `pg_trgm` GIN on name/email) is **deferred to Phase 6** and will only be added if `EXPLAIN ANALYZE` on realistic data shows a need.
 
-### appointments  [Phase 4]
+### appointments  [✔ 0004]
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
@@ -258,7 +258,7 @@ ALTER TABLE appointments ADD CONSTRAINT appointments_no_overlap
 - The GiST index backing the constraint also accelerates "busy intervals of employee X within a time
   window" queries used by availability calculation.
 
-#### Indexes (planned; each to be confirmed with `EXPLAIN ANALYZE` in Phase 5)
+#### Indexes (created in `0004`; each to be confirmed with `EXPLAIN ANALYZE` in Phase 5)
 | Index | Serves |
 |---|---|
 | GiST `(employee_id, tstzrange(start_at, blocked_until))` partial | overlap constraint; employee busy-interval lookups |
@@ -270,7 +270,7 @@ ALTER TABLE appointments ADD CONSTRAINT appointments_no_overlap
 No standalone index on `status`: it has 5 values, so on its own it is not selective; it is used as a
 filter on top of the indexes above or as a partial-index predicate.
 
-### appointment_events  [Phase 4]
+### appointment_events  [✔ 0004]
 Append-only audit trail of an appointment's lifecycle.
 
 | Column | Type | Notes |
@@ -283,7 +283,8 @@ Append-only audit trail of an appointment's lifecycle.
 | data | jsonb | e.g. `{"old_start_at": ..., "new_start_at": ...}` |
 | created_at | timestamptz | |
 
-Index `(appointment_id, created_at)`.
+Index `(appointment_id, created_at)`. `created_at` defaults to `clock_timestamp()` (not `now()`, which is
+fixed per transaction) so several events written in one transaction keep their order.
 
 ### payments  [Phase 6]
 | Column | Type | Notes |

@@ -44,7 +44,7 @@
 | 403 `FORBIDDEN` | authenticated but lacking the role in this business |
 | 404 `NOT_FOUND` | resource does not exist **or belongs to another tenant** (no existence leak) |
 | 409 | `SLOT_UNAVAILABLE`, `INVALID_STATUS_TRANSITION`, `ALREADY_PAID`, `EMAIL_TAKEN`, … |
-| 422 | request validation; business-rule violations on input (`OUTSIDE_WORKING_HOURS`, `EMPLOYEE_NOT_ELIGIBLE`, `OUTSIDE_BOOKING_WINDOW`, `IDEMPOTENCY_KEY_REUSED`) |
+| 422 | request validation; business-rule violations on input (`OUTSIDE_WORKING_HOURS`, `EMPLOYEE_NOT_ELIGIBLE`, `OUTSIDE_BOOKING_WINDOW`, `INVALID_START_TIME`, `CANCELLATION_WINDOW_PASSED`, `APPOINTMENT_NOT_STARTED`, `IDEMPOTENCY_KEY_REUSED`) |
 | 429 `RATE_LIMITED` | with `Retry-After` header |
 | 500 `INTERNAL_ERROR` | no internal details exposed |
 
@@ -77,7 +77,7 @@ Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum
 | GET | `/public/businesses/{business_id}` | public profile | ✔ 2 |
 | GET | `/public/businesses/{business_id}/services` | active services | ✔ 3 |
 | GET | `/public/businesses/{business_id}/employees?service_id=` | active employees (optionally eligible for a service) | ✔ 3 |
-| GET | `/public/businesses/{business_id}/availability?service_id=&employee_id=&date_from=&days=` | available slots (RL) | 4 |
+| GET | `/public/businesses/{business_id}/availability?service_id=&employee_id=&date_from=&days=` | available slots (RL) | ✔ 4 |
 
 ### Business management
 | Method | Path | Auth | Purpose | Phase |
@@ -108,23 +108,23 @@ Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum
 ### Appointments
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
-| POST | `/appointments` | U RL | book (specific or automatic employee); `Idempotency-Key` | 4 (idempotency 5) |
-| GET | `/appointments?scope=upcoming\|past&status=` | U | my appointments (paginated) | 4 |
-| GET | `/appointments/{appointment_id}` | C or S | details | 4 |
-| PATCH | `/appointments/{appointment_id}/cancel` | C or S(own)/A | cancel with reason | 4 |
-| PATCH | `/appointments/{appointment_id}/reschedule` | C or S(own)/A | new `start_at` (optional `employee_id`) | 4 |
-| PATCH | `/appointments/{appointment_id}/status` | S(own)/A | confirm / complete / no-show | 4 |
-| GET | `/appointments/{appointment_id}/events` | C or S | audit trail | 4 |
-| GET | `/businesses/{business_id}/appointments?date_from=&date_to=&employee_id=&status=&customer_id=&sort=` | S | business appointment list / calendar feed | 4 |
+| POST | `/appointments` | U RL | book (specific or automatic employee); `Idempotency-Key` | ✔ 4 (idempotency 5) |
+| GET | `/appointments?scope=upcoming\|past&status=` | U | my appointments (paginated) | ✔ 4 |
+| GET | `/appointments/{appointment_id}` | C or S | details | ✔ 4 |
+| PATCH | `/appointments/{appointment_id}/cancel` | C or S(own)/A | cancel with reason | ✔ 4 |
+| PATCH | `/appointments/{appointment_id}/reschedule` | C or S(own)/A | new `start_at` (optional `employee_id`) | ✔ 4 |
+| PATCH | `/appointments/{appointment_id}/status` | S(own)/A | confirm / complete / no-show | ✔ 4 |
+| GET | `/appointments/{appointment_id}/events` | C or S | audit trail | ✔ 4 |
+| GET | `/businesses/{business_id}/appointments?date_from=&date_to=&employee_id=&status=&customer_id=&sort=` | S | business appointment list / calendar feed | ✔ 4 |
 | POST | `/businesses/{business_id}/appointments` | S | book on behalf of a customer record | 6 |
 
 ### Customers
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
-| GET | `/businesses/{business_id}/customers?q=` | S | search (name/email/phone), paginated | 4 |
+| GET | `/businesses/{business_id}/customers?q=` | S | search (name/email/phone), paginated | ✔ 4 |
 | POST | `/businesses/{business_id}/customers` | S | create walk-in customer | 6 |
-| GET / PATCH | `/businesses/{business_id}/customers/{customer_id}` | S | view / edit (notes) | 4 |
-| GET | `/businesses/{business_id}/customers/{customer_id}/appointments` | S | booking history | 4 |
+| GET / PATCH | `/businesses/{business_id}/customers/{customer_id}` | S | view / edit (notes) | ✔ 4 |
+| GET | `/businesses/{business_id}/customers/{customer_id}/appointments` | S | booking history | ✔ 4 |
 
 ### Payments (simulated)
 | Method | Path | Auth | Purpose | Phase |
@@ -157,3 +157,15 @@ Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum
   list by `employee_id` also returns business-wide closures that affect that employee.
 - `POST /invitations/accept` requires the logged-in user's email to equal the invited email; it
   creates the membership and links the given employee profile, or creates one for STAFF invites.
+
+### Phase 4 behaviour notes
+- `GET /public/businesses/{id}/availability` returns `{service_id, timezone, date_from, days, slots}`;
+  each slot has UTC `start_at`/`end_at` and the `employee_ids` who can take it (`days` 1–31,
+  default 7; `date_from` defaults to today in the business timezone). Not cached yet (Phase 5).
+- `POST /appointments` body: `business_id`, `service_id`, `start_at` (timezone-aware, on the
+  business's slot grid), optional `employee_id` (omitted = automatic assignment), `customer_note`.
+  The `Idempotency-Key` header is **not implemented yet** (Phase 5).
+- Appointment responses embed `business`, `service`, `employee`, `customer` as `{id, name}` plus
+  `business_timezone`, loaded in the same query (no N+1; tested).
+- `/status` accepts `CONFIRMED`, `COMPLETED`, `NO_SHOW`; cancelling uses `/cancel`.
+- `GET /businesses/{id}/employees/{id}/schedule` (computed effective schedule) is **not implemented**.

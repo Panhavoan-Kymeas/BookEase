@@ -3,11 +3,12 @@
 > **Start here.** This is the central, always-current description of the project: what it is, how it
 > is built, and exactly what state it is in. Detailed documents live in [`docs/`](docs/).
 >
-> **Current state (2026-11-18): Phase 3 (business management) complete.** On top of auth and
-> multi-tenancy, businesses can manage employees (with or without accounts), invitations, services
-> (price/duration/buffer), employee–service assignments, weekly working hours and breaks, and
-> date-based exceptions (days off, holidays, custom hours), via API and dashboard. **Availability
-> calculation and booking (Phase 4) are not implemented yet** — see the status table (§10).
+> **Current state (2026-11-18): Phase 4 backend complete, Phase 4 frontend in progress.**
+> Availability calculation (timezone/DST-aware), booking with specific or automatic employee
+> assignment, the PostgreSQL exclusion constraint against double booking (verified with real
+> concurrent transactions), status transitions, cancellation, rescheduling, audit events and
+> business-scoped customers are implemented and tested via the API. Idempotency keys,
+> notifications, caching and rate limiting are Phase 5 — see the status table (§10).
 
 ## Documentation map
 
@@ -291,7 +292,8 @@ BookEase/
 │   │   ├── main.py               # create_app(): middleware, exception handlers, routers
 │   │   ├── core/                 # config, database (Base, get_db), redis, logging, errors, middleware
 │   │   ├── api/                  # v1 router aggregation, health, deps.py (current user, require_role)
-│   │   ├── modules/              # auth, users, businesses (+ invitations), employees, service_catalog, schedules
+│   │   ├── modules/              # auth, users, businesses (+ invitations), employees, service_catalog, schedules,
+│   │   │                         #   availability (pure engine + loader), customers, appointments
 │   │   ├── db/models.py          # imports all models for Alembic metadata
 │   │   └── worker/celery_app.py  # Celery app, reliability settings, beat schedule
 │   └── tests/                    # conftest (PostgreSQL fixtures), factories, helpers, unit/, integration/
@@ -369,15 +371,21 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **128 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **166 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
-- (none)
+- ◐ **Phase 4 appointments:** backend complete — availability engine + public endpoint, booking
+  (specific/auto-assign with SAVEPOINT retry), exclusion constraint, transitions, cancel (notice
+  window for customers), reschedule (in place, events), my/business appointment lists, customers
+  (search, notes, history), migration `0004`, incl. real-concurrency tests. **Frontend booking flow
+  and appointment pages are not done yet.**
 
 ### Pending
 - Phases 3–7. Rate limiting on login/register (marked RL in API.md) arrives in Phase 5.
 - Invitation emails (Phase 5) — for now the inviter shares the one-time accept link shown in the UI.
-- Deactivating an employee does not yet report their future appointments (Phase 4).
+- Deactivating an employee does not yet report their future appointments.
+- Computed effective-schedule endpoint `GET .../employees/{id}/schedule`.
+- Phase 4 frontend: booking wizard, my appointments, dashboard appointments/customers.
 
 ### Known bugs
 - (none known)

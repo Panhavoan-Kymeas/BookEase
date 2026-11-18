@@ -80,7 +80,7 @@ Effective working intervals of an employee on a business-local date `D`:
 Weekly hours and breaks are edited as a **whole-week set** (`PUT`), validated (no overlapping
 ranges per weekday, start < end) and replaced in one transaction.
 
-## 6. Availability calculation  *(dedicated module `app/modules/availability/`)*
+## 6. Availability calculation — *Implemented* (`app/modules/availability/engine.py` pure functions, `service.py` loading; tests `unit/test_availability_engine.py`, `test_availability.py`)
 
 Input: business, service, optional employee, local date range (max 14 days per request).
 
@@ -102,7 +102,7 @@ Input: business, service, optional employee, local date range (max 14 days per r
 Availability results may be **cached** (short TTL, see ENGINEERING_DECISIONS.md), but booking never
 trusts the cache.
 
-## 7. Appointment booking
+## 7. Appointment booking — *Implemented except steps 1, 10 (notification row), 11, 12* (idempotency, notifications and cache arrive in Phase 5; `app/modules/appointments/service.py::book`)
 Request: `business_id`, `service_id`, `start_at` (UTC instant, must match a slot boundary),
 optional `employee_id`, optional `customer_note`, header `Idempotency-Key`.
 
@@ -135,7 +135,7 @@ optional `employee_id`, optional `customer_note`, header `Idempotency-Key`.
 - Because the final decision is made by the constraint, two concurrent auto-assigned requests for the
   same slot correctly end up with two different employees (or one `409` if only one is free).
 
-## 8. Status transitions
+## 8. Status transitions — *Implemented* (`TRANSITIONS` table in `appointments/service.py`)
 
 ```
 PENDING   ──confirm──▶ CONFIRMED ──complete──▶ COMPLETED
@@ -156,13 +156,13 @@ Implemented as a single transition table in the appointments domain; invalid tra
 `409 INVALID_STATUS_TRANSITION`. Every transition is recorded in `appointment_events` in the same
 transaction. Status updates lock the row (`SELECT ... FOR UPDATE`) to serialize concurrent changes.
 
-## 9. Cancellation
+## 9. Cancellation — *Implemented except refund (Phase 6) and notification (Phase 5)*
 1. Lock appointment row; check permission and transition.
 2. Set `CANCELLED`, `cancelled_at`, `cancelled_by`, `cancellation_reason`.
 3. If a `SUCCEEDED` payment exists → simulated refund in the same transaction (`REFUNDED`).
 4. Insert event + `CANCELLATION` notification; commit; enqueue; bump availability cache version.
 
-## 10. Rescheduling
+## 10. Rescheduling — *Implemented except notification (Phase 5)*. Duration, buffer and price stay as booked; automatic reassignment on reschedule is not offered (same employee unless `employee_id` is given)
 Implemented as an **in-place update** of the same appointment (history is kept in `appointment_events`),
 so references (payments, notifications) remain valid.
 1. Lock row; must be `PENDING`/`CONFIRMED`; customer must be before the cancellation notice cutoff.
@@ -209,6 +209,11 @@ sent as the message identifier so a real provider could de-duplicate.
 - Appointments are **not** auto-completed; completion/no-show is a staff decision.
 
 ## 14. Assumptions (to revisit if requirements change)
+- An appointment must fit within one local day's working interval (no bookings across midnight).
+- A specific-employee booking whose schedule fits but whose slot is taken returns `409
+  SLOT_UNAVAILABLE`; one outside their schedule returns `422 OUTSIDE_WORKING_HOURS`.
+- Customer records are linked by user id; a staff-created record with the same email (Phase 6) is
+  linked to the user on their first booking.
 - Booking requires an account; there is no guest checkout.
 - Overnight shifts (crossing midnight) are not supported.
 - Buffer time is applied after a service only.

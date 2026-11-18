@@ -64,12 +64,12 @@ PostgreSQL-specific and are exactly what must be tested.
 | Booking | automatic employee assignment | ☐ |
 | Booking | duplicate idempotent request returns same appointment | ☐ |
 | Booking | invalid status transitions | ☐ |
-| Concurrency | N simultaneous bookings, same employee & overlapping slot → exactly 1 succeeds | ☐ |
-| Concurrency | simultaneous auto-assign bookings → distinct employees | ☐ |
+| Concurrency | N simultaneous bookings, same employee & overlapping slot → exactly 1 succeeds | ☑ `test_concurrent_bookings_for_same_employee_exactly_one_wins` |
+| Concurrency | simultaneous auto-assign bookings → distinct employees | ☑ `test_concurrent_auto_assignment_uses_each_free_employee_once` |
 | Concurrency | concurrent duplicate idempotency key → one appointment | ☐ |
 | Concurrency | concurrent payments for one appointment → one SUCCEEDED | ☐ |
 | Performance | pagination (limits, totals, ordering) | ☑ `test_public_listing_pagination (more per list endpoint later)` |
-| Performance | query count constant for list endpoints | ◐ employees list (`test_employee_list_query_count_is_constant`); appointments/availability in Phase 4 |
+| Performance | query count constant for list endpoints | ☑ employees, availability, my appointments (`*_query_count_is_constant`) |
 | Jobs | notification sent once under duplicate task execution; retry → FAILED after max attempts | ☐ |
 | Caching | cache hit/miss, invalidation after updates, fail-open when Redis is down | ☐ |
 | Rate limiting | 429 + `Retry-After` after limit | ☐ |
@@ -89,6 +89,16 @@ PostgreSQL-specific and are exactly what must be tested.
   (accept, single-use, email match, role rules, revoke, expiry, re-invite).
 - **Query counting:** fixture `count_queries` (conftest) counts statements via
   `before_cursor_execute`; tests assert the count does not grow with the number of rows.
+
+- Phase 4: availability engine unit tests (breaks, buffers, busy time, exceptions, custom hours,
+  timezone, DST gap and offset change, booking window); availability endpoint; booking (specific,
+  auto-assign, double booking, buffer, validation codes, booking window, eligibility); the
+  exclusion constraint directly (bypassing application checks); visibility per role; status
+  transitions incl. staff-own rule; cancellation notice; reschedule incl. self-overlap and events;
+  business-scoped customers. **Concurrency** (`test_booking_concurrency.py`): threads with their
+  own connections and real commits, synchronized by a barrier; data is truncated afterwards.
+- Test JWTs are always issued with the real clock (PyJWT validates `iat`/`exp` against real time),
+  so tests may freeze `clock.now` for business rules.
 
 ## 4. Running tests
 

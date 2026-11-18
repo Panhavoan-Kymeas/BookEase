@@ -275,3 +275,12 @@ not from isolation level.
   and one transaction keeps it consistent.
 - **Test factories commit** (= release a SAVEPOINT under the per-test transaction) so code under
   test that rolls back after an expected `IntegrityError` doesn't discard the test's setup data.
+- **Availability engine is pure** (`availability/engine.py`: no I/O, UTC instants, half-open
+  intervals) and shared by the availability endpoint and booking validation; data is loaded in a
+  fixed number of queries independent of the number of employees/days.
+- **Booking validates the schedule but leaves conflicts to the database**: the exclusion constraint
+  decides; auto-assignment tries candidates (fewest appointments that day first) each inside a
+  SAVEPOINT. Employee rows are locked `FOR SHARE` while validating so a concurrent schedule edit
+  (`FOR UPDATE`) cannot slip in between.
+- **Response relationships use `lazy="raise"`** on `Appointment`: every list must eager-load
+  explicitly, so an accidental N+1 fails in tests instead of silently running.
