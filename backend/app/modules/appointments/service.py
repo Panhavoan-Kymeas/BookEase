@@ -6,6 +6,7 @@ the checks here only produce precise error messages and choose candidates.
 
 import logging
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -33,7 +34,12 @@ from app.modules.appointments.models import (
     EventType,
 )
 from app.modules.appointments.notifications import load_with_refs, notify
-from app.modules.appointments.schemas import AppointmentCreate, AppointmentRead, NamedRef
+from app.modules.appointments.schemas import (
+    AppointmentCreate,
+    AppointmentRead,
+    NamedRef,
+    StaffAppointmentCreate,
+)
 from app.modules.availability import engine
 from app.modules.availability.service import (
     booking_window,
@@ -229,7 +235,7 @@ def list_events(db: Session, appointment_id: uuid.UUID) -> list[AppointmentEvent
 # --- Validation shared by booking and rescheduling ----------------------------------------------
 
 
-def _validate_start(business: Business, start_at: datetime) -> None:
+def _validate_start(business: Business, start_at: datetime, min_notice: bool = True) -> None:
     tz = ZoneInfo(business.timezone)
     if not engine.is_aligned(start_at, tz, business.slot_interval_minutes):
         raise BusinessRuleError(
@@ -237,6 +243,8 @@ def _validate_start(business: Business, start_at: datetime) -> None:
             code="INVALID_START_TIME",
         )
     earliest, latest = booking_window(business)
+    if not min_notice:  # staff booking a walk-in: any future slot, no online notice period
+        earliest = clock.now()
     if not earliest <= start_at <= latest:
         raise BusinessRuleError(
             "This time is outside the business's booking window.", code="OUTSIDE_BOOKING_WINDOW"
@@ -361,23 +369,45 @@ def book(
             return claimed
         record = claimed
     business = get_public_business(db, data.business_id)  # 404 unless ACTIVE
+    return _place(
+        db,
+        user,
+        business,
+        data,
+        customer=lambda: customers.get_or_create_for_user(db, business.id, user),
+        status=S.CONFIRMED if business.auto_confirm_bookings else S.PENDING,
+        record=record,
+    )
+
+
+def _place(
+    db: Session,
+    user: User,
+    business: Business,
+    data: AppointmentCreate | StaffAppointmentCreate,
+    customer: Callable[[], Customer],
+    status: AppointmentStatus,
+    record: IdempotencyRecord | None,
+    min_notice: bool = True,
+    on_behalf: bool = False,
+) -> AppointmentRead:
+    """Shared core of customer and staff booking (docs/BUSINESS_LOGIC.md §7 steps 3-12)."""
     service = get_bookable_service(db, business.id, data.service_id)
     start_at = data.start_at.astimezone(UTC)
     end_at = start_at + timedelta(minutes=service.duration_minutes)
     blocked_until = end_at + timedelta(minutes=service.buffer_minutes)
-    _validate_start(business, start_at)
+    _validate_start(business, start_at, min_notice)
     candidates = _resolve_candidates(
         db, business, service, data.employee_id, start_at, blocked_until
     )
-    customer = customers.get_or_create_for_user(db, business.id, user)
-    status = S.CONFIRMED if business.auto_confirm_bookings else S.PENDING
+    booked_for = customer()
 
     for employee_id in candidates:
         appointment = Appointment(
             business_id=business.id,
             employee_id=employee_id,
             service_id=service.id,
-            customer_id=customer.id,
+            customer_id=booked_for.id,
             booked_by_user_id=user.id,
             start_at=start_at,
             end_at=end_at,
@@ -401,7 +431,7 @@ def book(
             appointment,
             EventType.CREATED,
             user,
-            data={"auto_assigned": data.employee_id is None},
+            data={"auto_assigned": data.employee_id is None, "on_behalf": on_behalf},
         )
         result = reload(db, appointment.id)
         if record is not None:
@@ -419,6 +449,59 @@ def book(
 
     db.rollback()
     raise slot_unavailable()
+
+
+STAFF_BOOKING_SCOPE = "appointments.create_on_behalf"
+
+
+def book_on_behalf(
+    db: Session,
+    user: User,
+    business: Business,
+    role: MemberRole,
+    data: StaffAppointmentCreate,
+    idempotency_key: str | None = None,
+) -> AppointmentRead | idempotency.Replay:
+    """A business member books for an existing customer record (e.g. a walk-in or phone call).
+
+    Always CONFIRMED (the business itself made it) and without the online minimum notice. STAFF may
+    only book into their own calendar (consistent with "STAFF manage own appointments only");
+    ADMIN+ may pick any employee or let the system assign one.
+    """
+    record: IdempotencyRecord | None = None
+    if idempotency_key is not None:
+        claimed = idempotency.claim(
+            db,
+            user.id,
+            STAFF_BOOKING_SCOPE,
+            idempotency_key,
+            idempotency.request_hash(data.model_dump_json() + str(business.id)),
+        )
+        if isinstance(claimed, idempotency.Replay):
+            db.rollback()
+            return claimed
+        record = claimed
+    if role is MemberRole.STAFF:
+        own = db.scalar(
+            select(Employee.id).where(
+                Employee.business_id == business.id, Employee.user_id == user.id
+            )
+        )
+        if own is None or (data.employee_id is not None and data.employee_id != own):
+            raise ForbiddenError("Staff can only book appointments into their own calendar.")
+        data = data.model_copy(update={"employee_id": own})
+    customer = customers.get_customer(db, business.id, data.customer_id)  # tenant-scoped 404
+    return _place(
+        db,
+        user,
+        business,
+        data,
+        customer=lambda: customer,
+        status=S.CONFIRMED,
+        record=record,
+        min_notice=False,
+        on_behalf=True,
+    )
 
 
 # --- Transitions -------------------------------------------------------------------------------

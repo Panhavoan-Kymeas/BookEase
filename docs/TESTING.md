@@ -110,6 +110,9 @@ PostgreSQL-specific and are exactly what must be tested.
   dedupe, delivery once, backoff then FAILED with sanitized error, sweeper grace, invitation token
   scrubbed after sending, idempotent reminders incl. after reschedule, stale-PENDING expiry,
   `SKIP LOCKED` with two real connections); refresh-token cleanup keeps revoked-unexpired rows.
+- Staff booking (`test_staff_booking.py`): walk-in creation and duplicate email, always CONFIRMED,
+  STAFF limited to own calendar, minimum notice skipped but past rejected, idempotent replay,
+  walk-in linked to the account on later online booking.
 - Reports: counts and utilization against a known schedule; revenue buckets in a UTC+7
   business (a 23:30 UTC payment lands on the next local day), refunds by refund date, monthly roll-up.
 - **Query plans** (`test_query_plans.py`): with sequential scans disabled, the busy-interval query

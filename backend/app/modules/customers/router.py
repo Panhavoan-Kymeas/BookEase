@@ -1,13 +1,13 @@
 import uuid
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 
 from app.api.deps import DbSession, StaffContext
 from app.core.pagination import Page, PageParams, page_params
 from app.modules.appointments import service as appointments
 from app.modules.appointments.schemas import AppointmentRead
 from app.modules.customers import service
-from app.modules.customers.schemas import CustomerRead, CustomerUpdate
+from app.modules.customers.schemas import CustomerCreate, CustomerRead, CustomerUpdate
 
 router = APIRouter(prefix="/businesses/{business_id}/customers", tags=["customers"])
 
@@ -21,6 +21,12 @@ def search(
 ):
     items, total = service.search_customers(db, ctx.business.id, q, params)
     return Page(items=items, total=total, limit=params.limit, offset=params.offset)
+
+
+@router.post("", response_model=CustomerRead, status_code=status.HTTP_201_CREATED)
+def create_customer(data: CustomerCreate, ctx: StaffContext, db: DbSession):
+    """Create a walk-in customer (no account)."""
+    return service.create_customer(db, ctx.business.id, data)
 
 
 @router.get("/{customer_id}", response_model=CustomerRead)

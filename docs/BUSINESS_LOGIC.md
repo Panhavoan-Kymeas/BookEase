@@ -102,7 +102,7 @@ Input: business, service, optional employee, local date range (max 14 days per r
 Availability results may be **cached** (short TTL, see ENGINEERING_DECISIONS.md), but booking never
 trusts the cache.
 
-## 7. Appointment booking — *Implemented except steps 1, 10 (notification row), 11, 12* (idempotency, notifications and cache arrive in Phase 5; `app/modules/appointments/service.py::book`)
+## 7. Appointment booking — *Implemented* (`app/modules/appointments/service.py::book` → shared core `_place`)
 Request: `business_id`, `service_id`, `start_at` (UTC instant, must match a slot boundary),
 optional `employee_id`, optional `customer_note`, header `Idempotency-Key`.
 
@@ -125,6 +125,22 @@ optional `employee_id`, optional `customer_note`, header `Idempotency-Key`.
 11. Store the idempotency record (same transaction), commit.
 12. After commit: enqueue notification task, bump the business availability cache version, log
     `appointment.created`.
+
+### 7a. Walk-in customers and booking on behalf — *Implemented* (`book_on_behalf`, `customers/service.py::create_customer`; tests `test_staff_booking.py`)
+- `POST /businesses/{id}/customers` (STAFF+) creates a customer record without an account. Email
+  is optional, lower-cased, unique per business (`409 CUSTOMER_EXISTS`). If that person later
+  registers with the same email and books online, their account is linked to this record (§7 step 8).
+- `POST /businesses/{id}/appointments` (STAFF+) books for an existing customer record of the
+  business (other business's customer → `404`). Same steps as §7, except:
+  - status is always `CONFIRMED` (the business made it), regardless of `auto_confirm_bookings`;
+  - the online minimum notice does not apply (a walk-in can be booked into the next slot), but the
+    start must still be in the future, on the slot grid and within the maximum advance;
+  - **STAFF** may only book into their own calendar (`employee_id` defaults to, and must be,
+    their own employee record → otherwise `403`), consistent with "STAFF manage own appointments
+    only". ADMIN+ may choose any employee or automatic assignment.
+  - The `CREATED` event records `on_behalf: true`; `booked_by_user_id` is the member.
+  - Optional `Idempotency-Key` (scope separate from customer booking).
+  - The booking email goes to the customer's email if there is one.
 
 ### Automatic employee assignment
 - Candidates = eligible employees whose schedule covers the interval (step 7).

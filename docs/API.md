@@ -117,13 +117,13 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
 | PATCH | `/appointments/{appointment_id}/status` | S(own)/A | confirm / complete / no-show | ✔ 4 |
 | GET | `/appointments/{appointment_id}/events` | C or S | audit trail | ✔ 4 |
 | GET | `/businesses/{business_id}/appointments?date_from=&date_to=&employee_id=&status=&customer_id=&sort=` | S | business appointment list / calendar feed | ✔ 4 |
-| POST | `/businesses/{business_id}/appointments` | S | book on behalf of a customer record | 6 |
+| POST | `/businesses/{business_id}/appointments` | S | book on behalf of a customer record (STAFF: own calendar only; always CONFIRMED; optional `Idempotency-Key`) | ✔ 6 |
 
 ### Customers
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
 | GET | `/businesses/{business_id}/customers?q=` | S | search (name/email/phone), paginated | ✔ 4 |
-| POST | `/businesses/{business_id}/customers` | S | create walk-in customer | 6 |
+| POST | `/businesses/{business_id}/customers` | S | create walk-in customer (`409 CUSTOMER_EXISTS` on duplicate email) | ✔ 6 |
 | GET / PATCH | `/businesses/{business_id}/customers/{customer_id}` | S | view / edit (notes) | ✔ 4 |
 | GET | `/businesses/{business_id}/customers/{customer_id}/appointments` | S | booking history | ✔ 4 |
 

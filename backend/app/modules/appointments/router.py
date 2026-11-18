@@ -16,6 +16,7 @@ from app.modules.appointments.schemas import (
     CancelRequest,
     EventRead,
     RescheduleRequest,
+    StaffAppointmentCreate,
     StatusUpdate,
 )
 from app.modules.idempotency.service import Replay
@@ -104,3 +105,22 @@ def list_business_appointments(
     )
     items, total = service.list_business_appointments(db, ctx.business.id, filters, params)
     return Page(items=items, total=total, limit=params.limit, offset=params.offset)
+
+
+@business_router.post("", response_model=AppointmentRead, status_code=status.HTTP_201_CREATED)
+def book_on_behalf(
+    data: StaffAppointmentCreate,
+    ctx: StaffContext,
+    db: DbSession,
+    idempotency_key: str | None = Header(None, alias="Idempotency-Key", max_length=255),
+):
+    """Book for a customer record of this business (walk-in / phone). Always CONFIRMED; no
+    minimum notice. STAFF only into their own calendar; ADMIN+ any employee or automatic."""
+    result = service.book_on_behalf(
+        db, ctx.user, ctx.business, ctx.membership.role, data, idempotency_key
+    )
+    if isinstance(result, Replay):
+        return JSONResponse(
+            result.body, status_code=result.status_code, headers={"Idempotent-Replayed": "true"}
+        )
+    return result

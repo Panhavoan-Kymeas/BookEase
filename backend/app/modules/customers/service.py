@@ -4,10 +4,10 @@ from sqlalchemy import Select, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.errors import NotFoundError
+from app.core.errors import ConflictError, NotFoundError
 from app.core.pagination import PageParams, paginate
 from app.modules.customers.models import Customer
-from app.modules.customers.schemas import CustomerUpdate
+from app.modules.customers.schemas import CustomerCreate, CustomerUpdate
 from app.modules.users.models import User
 
 
@@ -82,5 +82,24 @@ def update_customer(
     customer = get_customer(db, business_id, customer_id)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(customer, field, value)
+    db.commit()
+    return customer
+
+
+def create_customer(db: Session, business_id: uuid.UUID, data: CustomerCreate) -> Customer:
+    customer = Customer(
+        business_id=business_id,
+        full_name=data.full_name.strip(),
+        email=data.email.lower() if data.email else None,
+        phone=data.phone,
+        notes=data.notes,
+    )
+    try:
+        with db.begin_nested():
+            db.add(customer)
+    except IntegrityError:  # partial unique (business_id, email)
+        raise ConflictError(
+            "A customer with this email already exists.", code="CUSTOMER_EXISTS"
+        ) from None
     db.commit()
     return customer

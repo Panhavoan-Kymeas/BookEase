@@ -26,6 +26,16 @@ class AppointmentCreate(BaseModel):
     customer_note: str | None = Field(None, max_length=2000)
 
 
+class StaffAppointmentCreate(BaseModel):
+    """Booking made by a business member for one of the business's customer records."""
+
+    customer_id: uuid.UUID
+    service_id: uuid.UUID
+    start_at: AwareDatetime
+    employee_id: uuid.UUID | None = None  # STAFF: defaults to (and must be) their own record
+    customer_note: str | None = Field(None, max_length=2000)
+
+
 class CancelRequest(BaseModel):
     reason: str | None = Field(None, max_length=500)
 
