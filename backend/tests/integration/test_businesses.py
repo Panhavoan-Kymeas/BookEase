@@ -67,21 +67,6 @@ def test_create_business_requires_auth(client: TestClient):
 # --- Settings and RBAC --------------------------------------------------------------------
 
 
-@pytest.fixture
-def team(db_session: Session) -> dict:
-    owner, admin, staff, outsider = (make_user(db_session) for _ in range(4))
-    business = make_business(db_session, owner=owner)
-    add_member(db_session, business, admin, MemberRole.ADMIN)
-    add_member(db_session, business, staff, MemberRole.STAFF)
-    return {
-        "business": business,
-        "owner": owner,
-        "admin": admin,
-        "staff": staff,
-        "outsider": outsider,
-    }
-
-
 @pytest.mark.parametrize(
     ("who", "expected"), [("owner", 200), ("admin", 200), ("staff", 200), ("outsider", 403)]
 )

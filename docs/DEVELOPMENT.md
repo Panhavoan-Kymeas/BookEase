@@ -51,7 +51,9 @@ docker compose up --build       # db, redis, api, worker, beat, frontend, mailpi
 
 The `api` container runs `alembic upgrade head` before starting uvicorn with `--reload`. Backend and
 frontend source directories are bind-mounted, so code changes reload automatically. After changing
-dependencies, rebuild: `docker compose up --build`.
+dependencies, rebuild: `docker compose up --build`. For **frontend** dependency changes also renew
+the container's anonymous `node_modules` volume, otherwise pnpm refuses to start on stale modules:
+`docker compose up -d --build -V frontend`.
 
 ### Database
 - The test database (`<POSTGRES_DB>_test`) is created by `infra/postgres/init/01-create-test-database.sh`,

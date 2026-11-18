@@ -4,13 +4,28 @@ from fastapi import APIRouter
 
 from app.api import health
 from app.modules.auth.router import router as auth_router
+from app.modules.businesses.router import invitations_router
 from app.modules.businesses.router import public_router as public_business_router
 from app.modules.businesses.router import router as business_router
+from app.modules.employees.router import public_router as public_employee_router
+from app.modules.employees.router import router as employee_router
+from app.modules.schedules.router import router as schedule_router
+from app.modules.service_catalog.router import public_router as public_service_router
+from app.modules.service_catalog.router import router as service_router
 from app.modules.users.router import router as users_router
 
 api_router = APIRouter(prefix="/api/v1")
-api_router.include_router(health.router)
-api_router.include_router(auth_router)
-api_router.include_router(users_router)
-api_router.include_router(business_router)
-api_router.include_router(public_business_router)
+for router in (
+    health.router,
+    auth_router,
+    users_router,
+    business_router,
+    invitations_router,
+    employee_router,
+    service_router,
+    schedule_router,
+    public_business_router,
+    public_service_router,
+    public_employee_router,
+):
+    api_router.include_router(router)

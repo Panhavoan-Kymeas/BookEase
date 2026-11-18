@@ -50,7 +50,7 @@ PostgreSQL-specific and are exactly what must be tested.
 | Auth | refresh rotation, reuse detection, logout revocation | ☑ `test_refresh_rotates_token, test_refresh_token_reuse_revokes_whole_family, test_logout_revokes_refresh_token` |
 | Tenancy | non-member cannot access a business | ☑ `test_businesses.py::test_view_business_requires_membership` |
 | Tenancy | STAFF cannot perform OWNER/ADMIN operations | ☑ `test_update_settings_requires_admin, test_only_owner_changes_roles, test_members_list_requires_admin` |
-| Tenancy | business data isolated (resource ids of another business → 404) | ☐ |
+| Tenancy | business data isolated (resource ids of another business → 404) | ☑ `test_employee_of_other_business_is_404, test_service_of_other_business_is_404, test_member_ids_are_scoped_to_business, test_database_rejects_cross_tenant_assignment` |
 | Tenancy | cross-business appointment access rejected | ☐ |
 | Booking | successful booking | ☐ |
 | Booking | outside working hours | ☐ |
@@ -69,7 +69,7 @@ PostgreSQL-specific and are exactly what must be tested.
 | Concurrency | concurrent duplicate idempotency key → one appointment | ☐ |
 | Concurrency | concurrent payments for one appointment → one SUCCEEDED | ☐ |
 | Performance | pagination (limits, totals, ordering) | ☑ `test_public_listing_pagination (more per list endpoint later)` |
-| Performance | query count constant for appointment lists and availability | ☐ |
+| Performance | query count constant for list endpoints | ◐ employees list (`test_employee_list_query_count_is_constant`); appointments/availability in Phase 4 |
 | Jobs | notification sent once under duplicate task execution; retry → FAILED after max attempts | ☐ |
 | Caching | cache hit/miss, invalidation after updates, fail-open when Redis is down | ☐ |
 | Rate limiting | 429 + `Retry-After` after limit | ☐ |
@@ -82,6 +82,13 @@ PostgreSQL-specific and are exactly what must be tested.
 - Tenant scoping of member ids, role change effective immediately, last-owner protection,
   public listing hides inactive businesses and settings, LIKE-wildcard escaping (`test_businesses.py`)
 - Profile update, password change revokes sessions (`test_users.py`)
+
+- Phase 3: service validation/uniqueness/visibility, employee linking rules, service assignment
+  replacement, weekly schedule validation (overlap, overnight, weekday, seconds), staff may edit
+  only their own schedule, exceptions validation/permissions/listing, invitation lifecycle
+  (accept, single-use, email match, role rules, revoke, expiry, re-invite).
+- **Query counting:** fixture `count_queries` (conftest) counts statements via
+  `before_cursor_execute`; tests assert the count does not grow with the number of rows.
 
 ## 4. Running tests
 

@@ -12,12 +12,14 @@ os.environ["ENVIRONMENT"] = "test"  # must be set before the app's settings are 
 os.environ["REFRESH_COOKIE_SECURE"] = "false"
 
 from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 
 import pytest
 from alembic import command
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.orm import Session
 
 from app.core import security
@@ -84,3 +86,28 @@ def fast_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         security, "_hasher", PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
     )
+
+
+@dataclass
+class QueryCounter:
+    count: int = 0
+
+
+@pytest.fixture
+def count_queries(engine: Engine):
+    """Counts SQL statements executed inside the context (N+1 detection)."""
+
+    @contextmanager
+    def counter() -> Iterator[QueryCounter]:
+        result = QueryCounter()
+
+        def before_execute(*_args: object, **_kwargs: object) -> None:
+            result.count += 1
+
+        event.listen(engine, "before_cursor_execute", before_execute)
+        try:
+            yield result
+        finally:
+            event.remove(engine, "before_cursor_execute", before_execute)
+
+    return counter

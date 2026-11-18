@@ -14,8 +14,11 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: "", label: "Overview", minimum: "STAFF" },
-  { to: "settings", label: "Settings", minimum: "ADMIN" },
+  { to: "employees", label: "Employees & schedules", minimum: "STAFF" },
+  { to: "services", label: "Services", minimum: "STAFF" },
+  { to: "holidays", label: "Holidays", minimum: "STAFF" },
   { to: "members", label: "Members", minimum: "ADMIN" },
+  { to: "settings", label: "Settings", minimum: "ADMIN" },
 ];
 
 export function DashboardLayout() {

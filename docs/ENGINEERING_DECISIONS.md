@@ -265,3 +265,13 @@ not from isolation level.
   retry if a concurrent insert wins the unique constraint.
 - **Comma-separated list settings** (`CORS_ORIGINS`, `TRUSTED_PROXIES`) instead of JSON for
   readable `.env` files.
+- **Invitation tokens are shown once** (like API keys): only the SHA-256 hash is stored; until
+  email delivery exists (Phase 5) the API returns the token to the inviter at creation time.
+- **Schedule edits lock the employee row** (`SELECT … FOR UPDATE`), and so does service
+  assignment; booking will take `FOR SHARE` on the same row (Phase 4) so schedule changes and
+  booking validation are serialized per employee.
+- **Whole-set replacement (`PUT`) for weekly hours, breaks and service assignments** instead of
+  per-row CRUD: the UI edits a week at a time, validation (overlaps) needs the whole set anyway,
+  and one transaction keeps it consistent.
+- **Test factories commit** (= release a SAVEPOINT under the per-test transaction) so code under
+  test that rolls back after an expected `IntegrityError` doesn't discard the test's setup data.

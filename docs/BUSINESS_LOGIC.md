@@ -42,25 +42,29 @@ the remaining rows are implemented with their features.
 3. **One transaction:** insert `businesses` (status `ACTIVE`) + insert `business_members` (role `OWNER`).
 4. Return the business. The owner is not automatically an employee; they can add themselves as one.
 
-## 3. Employees and invitations
+## 3. Employees and invitations — *Implemented* (`app/modules/employees/`, `app/modules/businesses/invitations.py`; tests `test_employees_services.py`, `test_invitations.py`)
 - **Add employee** (ADMIN+): creates an `employees` row with no user account — enough to be bookable.
-- **Invite employee** (ADMIN+): creates a `business_invitations` row with a random token (stored
-  hashed) and an `INVITATION` notification. Optionally linked to an existing employee record.
+- **Invite employee** (ADMIN+; only OWNER may invite ADMINs): creates a `business_invitations` row
+  with a random token stored hashed, valid 7 days. The plain token is returned **once** in the API
+  response so the inviter can share the link; the `INVITATION` email notification is added in
+  Phase 5. Optionally linked to an existing employee record. Expired open invitations are closed
+  automatically when the same email is re-invited.
 - **Accept invitation** (authenticated user whose email matches): one transaction — mark accepted,
   create `business_members` row, link or create the `employees` row with `user_id`.
 - **Deactivate**: `is_active = false`. Existing future appointments are **not** cancelled
-  automatically; the API reports how many future appointments the employee still has so the business
-  can reassign or cancel them. *(Assumption — revisit if needed.)*
-- **Assign services**: `PUT .../employees/{id}/services` replaces the assignment set atomically;
-  composite FKs guarantee the services belong to the same business.
+  automatically. *(Planned for Phase 4: report the number of future appointments so the business
+  can reassign or cancel them.)*
+- **Assign services**: `PUT .../employees/{id}/services` replaces the assignment set atomically
+  (employee row locked); unknown or foreign service ids → `422 UNKNOWN_SERVICES`, and composite
+  FKs guarantee at the database level that both sides belong to the same business (tested).
 
-## 4. Services
+## 4. Services — *Implemented* (`app/modules/service_catalog/`)
 - Fields: name (unique per business), description, duration (5–1440 min), buffer (0–240 min,
   applied **after** the service), price (≥ 0), active flag.
 - Changing price or duration does **not** modify existing appointments (they hold snapshots).
 - Deactivating a service hides it from public listings and blocks new bookings; existing bookings remain.
 
-## 5. Schedules
+## 5. Schedules — *Storage and editing implemented* (`app/modules/schedules/`); the effective-interval computation below is implemented with availability in Phase 4
 
 Effective working intervals of an employee on a business-local date `D`:
 

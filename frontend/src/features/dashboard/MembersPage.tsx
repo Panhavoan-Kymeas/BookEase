@@ -6,6 +6,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Spinner } from "../../components/ui/Spinner";
 import { useDashboard } from "./BusinessContext";
+import { InvitationsCard } from "./InvitationsCard";
 import { useChangeMemberRole, useMembers, useRemoveMember } from "./hooks";
 
 const ROLES: MemberRole[] = ["OWNER", "ADMIN", "STAFF"];
@@ -23,8 +24,9 @@ export function MembersPage() {
     <div className="space-y-6">
       <PageHeader
         title="Members"
-        subtitle="Owners manage roles. Inviting new members arrives with employee management."
+        subtitle="Owners manage roles; owners and admins invite people."
       />
+      <InvitationsCard businessId={business.id} isOwner={isOwner} />
       {mutationError && <ErrorState error={mutationError} />}
       <Card>
         {members.isPending && <Spinner />}

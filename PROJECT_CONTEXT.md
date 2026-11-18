@@ -3,11 +3,11 @@
 > **Start here.** This is the central, always-current description of the project: what it is, how it
 > is built, and exactly what state it is in. Detailed documents live in [`docs/`](docs/).
 >
-> **Current state (2026-11-18): Phase 2 (auth & multi-tenancy) complete.** Users can register,
-> log in (JWT + rotating refresh cookie), manage their profile, create businesses, and manage
-> members with OWNER/ADMIN/STAFF roles; anonymous visitors can discover businesses. The React app
-> has auth, discovery, and a business dashboard (overview, settings, members). Employees, services,
-> schedules and booking are **not implemented yet** — see the status table (§10).
+> **Current state (2026-11-18): Phase 3 (business management) complete.** On top of auth and
+> multi-tenancy, businesses can manage employees (with or without accounts), invitations, services
+> (price/duration/buffer), employee–service assignments, weekly working hours and breaks, and
+> date-based exceptions (days off, holidays, custom hours), via API and dashboard. **Availability
+> calculation and booking (Phase 4) are not implemented yet** — see the status table (§10).
 
 ## Documentation map
 
@@ -291,7 +291,7 @@ BookEase/
 │   │   ├── main.py               # create_app(): middleware, exception handlers, routers
 │   │   ├── core/                 # config, database (Base, get_db), redis, logging, errors, middleware
 │   │   ├── api/                  # v1 router aggregation, health, deps.py (current user, require_role)
-│   │   ├── modules/              # domain modules: auth, users, businesses (router/schemas/service/models)
+│   │   ├── modules/              # auth, users, businesses (+ invitations), employees, service_catalog, schedules
 │   │   ├── db/models.py          # imports all models for Alembic metadata
 │   │   └── worker/celery_app.py  # Celery app, reliability settings, beat schedule
 │   └── tests/                    # conftest (PostgreSQL fixtures), factories, helpers, unit/, integration/
@@ -303,7 +303,7 @@ BookEase/
         ├── auth/                 # tokenStore, AuthContext/useAuth, AuthProvider, RequireAuth guard
         ├── lib/                  # query client defaults, query keys, form helpers
         ├── components/           # ui/ (fields, Button, Card, Pagination, states…), layout/
-        ├── features/             # account/, discovery/, dashboard/, system/ (hooks + pages per feature)
+        ├── features/             # account/, discovery/, dashboard/ (hooks, staffHooks, pages, editors), system/
         └── pages/                # generic pages (404, route error, status)
 ```
 
@@ -337,7 +337,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 | 0 Design | requirements review, architecture, DB/API design, docs skeleton | design approved | ☑ |
 | 1 Foundation | repo structure; FastAPI app factory, config, logging, error envelope, health checks; SQLAlchemy + Alembic (btree_gist migration); React/Vite/Tailwind/Router/Query shell; Docker Compose (db, redis, api, worker, beat, frontend, mailpit); pytest infrastructure on PostgreSQL; ruff/eslint | `docker compose up` works; `/health/ready` green; pytest + lint pass | ☑ |
 | 2 Auth & tenancy | users, register/login/refresh/logout, profile; businesses, memberships, RBAC deps, tenant isolation; public business discovery; frontend auth + business creation | auth & tenancy tests in TESTING.md pass | ☑ |
-| 3 Business management | employees, invitations, services, assignments, working hours, breaks, exceptions; dashboard pages for these | CRUD + permission tests pass | ☐ |
+| 3 Business management | employees, invitations, services, assignments, working hours, breaks, exceptions; dashboard pages for these | CRUD + permission tests pass | ☑ |
 | 4 Appointments | availability engine + endpoint, booking (specific/auto), exclusion constraint, transitions, cancel, reschedule, history, customers; booking wizard + customer pages | booking + concurrency tests pass | ☐ |
 | 5 Engineering | idempotency, Redis caching + invalidation, rate limiting, Celery notifications/reminders/cleanup, index verification with EXPLAIN ANALYZE, N+1 tests | related tests pass; EXPLAIN findings documented | ☐ |
 | 6 Payments & dashboard | simulated payments/refunds, reports, dashboard overview/calendar, staff booking on behalf, customer search | tests pass; dashboard usable | ☐ |
@@ -346,6 +346,14 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 ### Completed
 - ☑ Requirements captured (`docs/REQUIREMENTS.md`)
 - ☑ Design documentation (all `docs/*.md`)
+- ☑ **Phase 3 business management:** employees (optional account link, deactivation),
+  services (NUMERIC price, duration, buffer, active flag, unique name per business), service
+  assignments (whole-set replace, composite-FK tenant guarantee), weekly working hours and breaks
+  (whole-week replace, overlap validation, STAFF may edit only their own), availability exceptions
+  (UNAVAILABLE full/partial day, CUSTOM_HOURS, business-wide closures), invitations (hashed
+  one-time token, 7-day expiry, role rules, accept links/creates employee); public services and
+  employees endpoints; dashboard pages for employees & schedules, services, holidays, invitations,
+  and an accept-invitation page. Migration `0003`.
 - ☑ **Phase 2 auth & tenancy:** registration (normalized email, Argon2id), login with uniform
   failure responses, 15-min JWT access tokens, rotating opaque refresh tokens in an HttpOnly
   SameSite=Strict cookie with reuse detection (family revocation), logout, profile + password
@@ -361,14 +369,15 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **80 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **128 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
 - (none)
 
 ### Pending
 - Phases 3–7. Rate limiting on login/register (marked RL in API.md) arrives in Phase 5.
-- Invitations (Phase 3) — until then members can only be added by creating the business.
+- Invitation emails (Phase 5) — for now the inviter shares the one-time accept link shown in the UI.
+- Deactivating an employee does not yet report their future appointments (Phase 4).
 
 ### Known bugs
 - (none known)

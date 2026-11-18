@@ -249,6 +249,244 @@ export interface paths {
     patch: operations["change_member_role_api_v1_businesses__business_id__members__member_id__patch"];
     trace?: never;
   };
+  "/api/v1/businesses/{business_id}/invitations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Invitations */
+    get: operations["list_invitations_api_v1_businesses__business_id__invitations_get"];
+    put?: never;
+    /**
+     * Create Invitation
+     * @description Invite by email (ADMIN invites STAFF; OWNER may also invite ADMIN). The response contains
+     *     the one-time token; emailing it is added with notifications in Phase 5.
+     */
+    post: operations["create_invitation_api_v1_businesses__business_id__invitations_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/invitations/{invitation_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Revoke Invitation */
+    delete: operations["revoke_invitation_api_v1_businesses__business_id__invitations__invitation_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/invitations/accept": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept Invitation
+     * @description Accept as the logged-in user; the account email must match the invited email.
+     */
+    post: operations["accept_invitation_api_v1_invitations_accept_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/employees": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Employees
+     * @description All employees including inactive ones, with their assigned service ids.
+     */
+    get: operations["list_employees_api_v1_businesses__business_id__employees_get"];
+    put?: never;
+    /** Create Employee */
+    post: operations["create_employee_api_v1_businesses__business_id__employees_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/employees/{employee_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Employee */
+    get: operations["get_employee_api_v1_businesses__business_id__employees__employee_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Employee
+     * @description Update details; set `is_active=false` to deactivate (no longer bookable).
+     */
+    patch: operations["update_employee_api_v1_businesses__business_id__employees__employee_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/employees/{employee_id}/services": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set Services
+     * @description Replace the set of services this employee performs.
+     */
+    put: operations["set_services_api_v1_businesses__business_id__employees__employee_id__services_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/services": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Services */
+    get: operations["list_services_api_v1_businesses__business_id__services_get"];
+    put?: never;
+    /** Create Service */
+    post: operations["create_service_api_v1_businesses__business_id__services_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/services/{service_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Service */
+    get: operations["get_service_api_v1_businesses__business_id__services__service_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Update Service
+     * @description Set `is_active=false` to stop new bookings; existing appointments are unaffected.
+     */
+    patch: operations["update_service_api_v1_businesses__business_id__services__service_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/employees/{employee_id}/working-hours": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Working Hours */
+    get: operations["get_working_hours_api_v1_businesses__business_id__employees__employee_id__working_hours_get"];
+    /**
+     * Replace Working Hours
+     * @description Replace the weekly hours (business-local times). ADMIN+, or STAFF for themselves.
+     */
+    put: operations["replace_working_hours_api_v1_businesses__business_id__employees__employee_id__working_hours_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/employees/{employee_id}/breaks": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Breaks */
+    get: operations["get_breaks_api_v1_businesses__business_id__employees__employee_id__breaks_get"];
+    /** Replace Breaks */
+    put: operations["replace_breaks_api_v1_businesses__business_id__employees__employee_id__breaks_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/availability-exceptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Exceptions
+     * @description Days off, holidays and custom hours overlapping the date range. Filtering by
+     *     `employee_id` also returns business-wide closures.
+     */
+    get: operations["list_exceptions_api_v1_businesses__business_id__availability_exceptions_get"];
+    put?: never;
+    /** Create Exception */
+    post: operations["create_exception_api_v1_businesses__business_id__availability_exceptions_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/availability-exceptions/{exception_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete Exception */
+    delete: operations["delete_exception_api_v1_businesses__business_id__availability_exceptions__exception_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/public/businesses": {
     parameters: {
       query?: never;
@@ -275,6 +513,43 @@ export interface paths {
     };
     /** Get Public Business */
     get: operations["get_public_business_api_v1_public_businesses__business_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/public/businesses/{business_id}/services": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Public Services */
+    get: operations["list_public_services_api_v1_public_businesses__business_id__services_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/public/businesses/{business_id}/employees": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Public Employees
+     * @description Active employees, optionally only those who perform `service_id`.
+     */
+    get: operations["list_public_employees_api_v1_public_businesses__business_id__employees_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -485,10 +760,227 @@ export interface components {
       /** Auto Confirm Bookings */
       auto_confirm_bookings?: boolean | null;
     };
+    /** EmployeeCreate */
+    EmployeeCreate: {
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email?: string | null;
+      /** Phone */
+      phone?: string | null;
+      /** Bio */
+      bio?: string | null;
+      /** User Id */
+      user_id?: string | null;
+    };
+    /** EmployeePublic */
+    EmployeePublic: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Display Name */
+      display_name: string;
+      /** Bio */
+      bio: string | null;
+    };
+    /** EmployeeRead */
+    EmployeeRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Business Id
+       * Format: uuid
+       */
+      business_id: string;
+      /** User Id */
+      user_id: string | null;
+      /** Display Name */
+      display_name: string;
+      /** Email */
+      email: string | null;
+      /** Phone */
+      phone: string | null;
+      /** Bio */
+      bio: string | null;
+      /** Is Active */
+      is_active: boolean;
+      /** Service Ids */
+      service_ids: string[];
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /** EmployeeServicesUpdate */
+    EmployeeServicesUpdate: {
+      /** Service Ids */
+      service_ids: string[];
+    };
+    /** EmployeeUpdate */
+    EmployeeUpdate: {
+      /** Display Name */
+      display_name?: string | null;
+      /** Email */
+      email?: string | null;
+      /** Phone */
+      phone?: string | null;
+      /** Bio */
+      bio?: string | null;
+      /** Is Active */
+      is_active?: boolean | null;
+    };
+    /** ExceptionCreate */
+    ExceptionCreate: {
+      /**
+       * Employee Id
+       * @description Omit for a business-wide closure (holiday)
+       */
+      employee_id?: string | null;
+      kind: components["schemas"]["ExceptionKind"];
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /** Start Time */
+      start_time?: string | null;
+      /** End Time */
+      end_time?: string | null;
+      /** Reason */
+      reason?: string | null;
+    };
+    /**
+     * ExceptionKind
+     * @enum {string}
+     */
+    ExceptionKind: "UNAVAILABLE" | "CUSTOM_HOURS";
+    /** ExceptionRead */
+    ExceptionRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Business Id
+       * Format: uuid
+       */
+      business_id: string;
+      /** Employee Id */
+      employee_id: string | null;
+      kind: components["schemas"]["ExceptionKind"];
+      /**
+       * Start Date
+       * Format: date
+       */
+      start_date: string;
+      /**
+       * End Date
+       * Format: date
+       */
+      end_date: string;
+      /** Start Time */
+      start_time: string | null;
+      /** End Time */
+      end_time: string | null;
+      /** Reason */
+      reason: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** InvitationAccept */
+    InvitationAccept: {
+      /** Token */
+      token: string;
+    };
+    /** InvitationCreate */
+    InvitationCreate: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+      /** @default STAFF */
+      role: components["schemas"]["MemberRole"];
+      /**
+       * Employee Id
+       * @description Link the invitee to this existing employee profile
+       */
+      employee_id?: string | null;
+    };
+    /** InvitationCreated */
+    InvitationCreated: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Email */
+      email: string;
+      role: components["schemas"]["MemberRole"];
+      /** Employee Id */
+      employee_id: string | null;
+      /** Status */
+      status: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Token
+       * @description Shown once. Share the accept link; it is not stored in plain text and cannot be retrieved again.
+       */
+      token: string;
+    };
+    /** InvitationRead */
+    InvitationRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Email */
+      email: string;
+      role: components["schemas"]["MemberRole"];
+      /** Employee Id */
+      employee_id: string | null;
+      /** Status */
+      status: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
     };
     /** LivenessResponse */
     LivenessResponse: {
@@ -560,6 +1052,17 @@ export interface components {
       /** Offset */
       offset: number;
     };
+    /** Page[ExceptionRead] */
+    Page_ExceptionRead_: {
+      /** Items */
+      items: components["schemas"]["ExceptionRead"][];
+      /** Total */
+      total: number;
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+    };
     /** PasswordChange */
     PasswordChange: {
       /** Current Password */
@@ -592,6 +1095,97 @@ export interface components {
       full_name: string;
       /** Phone */
       phone?: string | null;
+    };
+    /** ServiceCreate */
+    ServiceCreate: {
+      /** Name */
+      name: string;
+      /** Description */
+      description?: string | null;
+      /**
+       * Duration Minutes
+       * @description Minutes
+       */
+      duration_minutes: number;
+      /**
+       * Buffer Minutes
+       * @description Minutes blocked after the service
+       * @default 0
+       */
+      buffer_minutes: number;
+      /** Price */
+      price: number | string;
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean;
+    };
+    /** ServicePublic */
+    ServicePublic: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Description */
+      description: string | null;
+      /** Duration Minutes */
+      duration_minutes: number;
+      /** Price */
+      price: string;
+    };
+    /** ServiceRead */
+    ServiceRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Description */
+      description: string | null;
+      /** Duration Minutes */
+      duration_minutes: number;
+      /** Price */
+      price: string;
+      /**
+       * Business Id
+       * Format: uuid
+       */
+      business_id: string;
+      /** Buffer Minutes */
+      buffer_minutes: number;
+      /** Is Active */
+      is_active: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** ServiceUpdate */
+    ServiceUpdate: {
+      /** Name */
+      name?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Duration Minutes */
+      duration_minutes?: number | null;
+      /** Buffer Minutes */
+      buffer_minutes?: number | null;
+      /** Price */
+      price?: number | string | null;
+      /** Is Active */
+      is_active?: boolean | null;
     };
     /** TokenResponse */
     TokenResponse: {
@@ -647,6 +1241,32 @@ export interface components {
       input?: unknown;
       /** Context */
       ctx?: Record<string, never>;
+    };
+    /** WeeklyInterval */
+    WeeklyInterval: {
+      /**
+       * Weekday
+       * @description ISO weekday, 1 = Monday
+       */
+      weekday: number;
+      /**
+       * Start Time
+       * Format: time
+       */
+      start_time: string;
+      /**
+       * End Time
+       * Format: time
+       */
+      end_time: string;
+    };
+    /**
+     * WeeklySchedule
+     * @description Whole-week replacement: the submitted list becomes the complete set.
+     */
+    WeeklySchedule: {
+      /** Intervals */
+      intervals: components["schemas"]["WeeklyInterval"][];
     };
   };
   responses: never;
@@ -1132,6 +1752,679 @@ export interface operations {
       };
     };
   };
+  list_invitations_api_v1_businesses__business_id__invitations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvitationRead"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_invitation_api_v1_businesses__business_id__invitations_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InvitationCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvitationCreated"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  revoke_invitation_api_v1_businesses__business_id__invitations__invitation_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        invitation_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  accept_invitation_api_v1_invitations_accept_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InvitationAccept"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MemberRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_employees_api_v1_businesses__business_id__employees_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmployeeRead"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_employee_api_v1_businesses__business_id__employees_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmployeeCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmployeeRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_employee_api_v1_businesses__business_id__employees__employee_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employee_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmployeeRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_employee_api_v1_businesses__business_id__employees__employee_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employee_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmployeeUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmployeeRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  set_services_api_v1_businesses__business_id__employees__employee_id__services_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employee_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EmployeeServicesUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmployeeRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_services_api_v1_businesses__business_id__services_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServiceRead"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_service_api_v1_businesses__business_id__services_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ServiceCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServiceRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_service_api_v1_businesses__business_id__services__service_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        service_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServiceRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_service_api_v1_businesses__business_id__services__service_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        service_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ServiceUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServiceRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_working_hours_api_v1_businesses__business_id__employees__employee_id__working_hours_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employee_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WeeklyInterval"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  replace_working_hours_api_v1_businesses__business_id__employees__employee_id__working_hours_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employee_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WeeklySchedule"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WeeklyInterval"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_breaks_api_v1_businesses__business_id__employees__employee_id__breaks_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employee_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WeeklyInterval"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  replace_breaks_api_v1_businesses__business_id__employees__employee_id__breaks_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        employee_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WeeklySchedule"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WeeklyInterval"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_exceptions_api_v1_businesses__business_id__availability_exceptions_get: {
+    parameters: {
+      query?: {
+        employee_id?: string | null;
+        date_from?: string | null;
+        date_to?: string | null;
+        /** @description Page size */
+        limit?: number;
+        /** @description Number of items to skip */
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_ExceptionRead_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_exception_api_v1_businesses__business_id__availability_exceptions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExceptionCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExceptionRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  delete_exception_api_v1_businesses__business_id__availability_exceptions__exception_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        exception_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   discover_businesses_api_v1_public_businesses_get: {
     parameters: {
       query?: {
@@ -1187,6 +2480,70 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["BusinessPublic"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_public_services_api_v1_public_businesses__business_id__services_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServicePublic"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_public_employees_api_v1_public_businesses__business_id__employees_get: {
+    parameters: {
+      query?: {
+        service_id?: string | null;
+      };
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EmployeePublic"][];
         };
       };
       /** @description Validation Error */

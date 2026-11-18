@@ -16,7 +16,7 @@ from pydantic import (
 )
 
 from app.modules.businesses.models import SLOT_INTERVALS, BusinessStatus, MemberRole
-from app.modules.users.schemas import Phone
+from app.modules.users.schemas import NormalizedEmail, Phone
 
 
 @lru_cache
@@ -169,3 +169,32 @@ class MemberRead(BaseModel):
 
 class MemberRoleUpdate(BaseModel):
     role: MemberRole
+
+
+class InvitationCreate(BaseModel):
+    email: NormalizedEmail
+    role: MemberRole = MemberRole.STAFF
+    employee_id: uuid.UUID | None = Field(
+        default=None, description="Link the invitee to this existing employee profile"
+    )
+
+
+class InvitationRead(BaseModel):
+    id: uuid.UUID
+    email: str
+    role: MemberRole
+    employee_id: uuid.UUID | None
+    status: str
+    expires_at: datetime
+    created_at: datetime
+
+
+class InvitationCreated(InvitationRead):
+    token: str = Field(
+        description="Shown once. Share the accept link; it is not stored in "
+        "plain text and cannot be retrieved again."
+    )
+
+
+class InvitationAccept(BaseModel):
+    token: Annotated[str, StringConstraints(min_length=10, max_length=200)]

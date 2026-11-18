@@ -15,5 +15,13 @@ export const queryKeys = {
   business: {
     detail: (id: string) => ["businesses", id] as const,
     members: (id: string) => ["businesses", id, "members"] as const,
+    invitations: (id: string) => ["businesses", id, "invitations"] as const,
+    employees: (id: string) => ["businesses", id, "employees"] as const,
+    employee: (id: string, employeeId: string) =>
+      ["businesses", id, "employees", employeeId] as const,
+    services: (id: string) => ["businesses", id, "services"] as const,
+    weekly: (id: string, employeeId: string, kind: string) =>
+      ["businesses", id, "employees", employeeId, kind] as const,
+    exceptions: (id: string) => ["businesses", id, "exceptions"] as const,
   },
 };

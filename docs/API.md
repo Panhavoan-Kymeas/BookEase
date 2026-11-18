@@ -75,8 +75,8 @@ Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum
 |---|---|---|---|
 | GET | `/public/businesses?q=&city=` | discover active businesses (paginated) | ✔ 2 |
 | GET | `/public/businesses/{business_id}` | public profile | ✔ 2 |
-| GET | `/public/businesses/{business_id}/services` | active services | 3 |
-| GET | `/public/businesses/{business_id}/employees?service_id=` | active employees (optionally eligible for a service) | 3 |
+| GET | `/public/businesses/{business_id}/services` | active services | ✔ 3 |
+| GET | `/public/businesses/{business_id}/employees?service_id=` | active employees (optionally eligible for a service) | ✔ 3 |
 | GET | `/public/businesses/{business_id}/availability?service_id=&employee_id=&date_from=&days=` | available slots (RL) | 4 |
 
 ### Business management
@@ -87,22 +87,22 @@ Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum
 | PATCH | `/businesses/{business_id}` | A | update profile/settings/status | ✔ 2 |
 | GET | `/businesses/{business_id}/members` | A | list members | ✔ 2 |
 | PATCH / DELETE | `/businesses/{business_id}/members/{member_id}` | O | change role / remove (last owner protected) | ✔ 2 |
-| POST / GET | `/businesses/{business_id}/invitations` | A | invite / list | 3 |
-| DELETE | `/businesses/{business_id}/invitations/{invitation_id}` | A | revoke | 3 |
-| POST | `/invitations/accept` | U | accept with token | 3 |
+| POST / GET | `/businesses/{business_id}/invitations` | A | invite / list. POST returns the one-time `token` (until email delivery exists, the inviter shares the accept link); ADMIN may invite STAFF only, OWNER also ADMIN | ✔ 3 |
+| DELETE | `/businesses/{business_id}/invitations/{invitation_id}` | A | revoke | ✔ 3 |
+| POST | `/invitations/accept` | U | accept with token | ✔ 3 |
 
 ### Employees, services, schedules
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
-| POST / GET | `/businesses/{business_id}/employees` | A / S | add / list (incl. inactive) | 3 |
-| GET / PATCH | `/businesses/{business_id}/employees/{employee_id}` | S / A | view / update, deactivate via `is_active` | 3 |
-| PUT | `/businesses/{business_id}/employees/{employee_id}/services` | A | replace service assignments | 3 |
-| POST / GET | `/businesses/{business_id}/services` | A / S | create / list | 3 |
-| GET / PATCH | `/businesses/{business_id}/services/{service_id}` | S / A | view / update | 3 |
-| GET / PUT | `/businesses/{business_id}/employees/{employee_id}/working-hours` | S / A or self | weekly hours (whole-week replace) | 3 |
-| GET / PUT | `/businesses/{business_id}/employees/{employee_id}/breaks` | S / A or self | weekly breaks | 3 |
-| GET / POST | `/businesses/{business_id}/availability-exceptions?employee_id=&date_from=&date_to=` | S / A or self | days off, holidays, custom hours | 3 |
-| PATCH / DELETE | `/businesses/{business_id}/availability-exceptions/{exception_id}` | A or self | | 3 |
+| POST / GET | `/businesses/{business_id}/employees` | A / S | add / list (incl. inactive) | ✔ 3 |
+| GET / PATCH | `/businesses/{business_id}/employees/{employee_id}` | S / A | view / update, deactivate via `is_active` | ✔ 3 |
+| PUT | `/businesses/{business_id}/employees/{employee_id}/services` | A | replace service assignments | ✔ 3 |
+| POST / GET | `/businesses/{business_id}/services` | A / S | create / list | ✔ 3 |
+| GET / PATCH | `/businesses/{business_id}/services/{service_id}` | S / A | view / update | ✔ 3 |
+| GET / PUT | `/businesses/{business_id}/employees/{employee_id}/working-hours` | S / A or self | weekly hours (whole-week replace) | ✔ 3 |
+| GET / PUT | `/businesses/{business_id}/employees/{employee_id}/breaks` | S / A or self | weekly breaks | ✔ 3 |
+| GET / POST | `/businesses/{business_id}/availability-exceptions?employee_id=&date_from=&date_to=` | S / A or self | days off, holidays, custom hours | ✔ 3 |
+| DELETE | `/businesses/{business_id}/availability-exceptions/{exception_id}` | A or self | remove (edit = delete + create; no PATCH) | ✔ 3 |
 | GET | `/businesses/{business_id}/employees/{employee_id}/schedule?date_from=&date_to=` | S | effective schedule per day (computed) | 4 |
 
 ### Appointments
@@ -147,3 +147,13 @@ Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum
 - Appointment detail/cancel/reschedule live at `/appointments/{id}` for both customers and staff;
   the service authorizes "owning customer **or** member of the appointment's business with
   sufficient role". A user with neither gets `404`.
+
+### Phase 3 behaviour notes
+- `GET /businesses/{id}/employees` returns every employee (including inactive) with `service_ids`,
+  loaded in one extra query regardless of the number of employees (tested query count).
+- Weekly hours/breaks use **whole-week replacement** (`PUT {"intervals": [...]}`); times are
+  business-local `HH:MM`, validated for order, whole minutes and no overlap per weekday.
+- Availability exceptions: `employee_id` omitted = business-wide closure (ADMIN+). Filtering the
+  list by `employee_id` also returns business-wide closures that affect that employee.
+- `POST /invitations/accept` requires the logged-in user's email to equal the invited email; it
+  creates the membership and links the given employee profile, or creates one for STAFF invites.

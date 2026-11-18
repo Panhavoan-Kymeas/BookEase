@@ -5,18 +5,24 @@ from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import AdminContext, CurrentUser, DbSession, OwnerContext, StaffContext
 from app.core.pagination import Page, PageParams, page_params
-from app.modules.businesses import service
+from app.modules.businesses import invitations, service
+from app.modules.businesses.models import BusinessInvitation
 from app.modules.businesses.schemas import (
     BusinessCreate,
     BusinessPublic,
     BusinessRead,
     BusinessUpdate,
+    InvitationAccept,
+    InvitationCreate,
+    InvitationCreated,
+    InvitationRead,
     MemberRead,
     MemberRoleUpdate,
 )
 
 router = APIRouter(prefix="/businesses", tags=["businesses"])
 public_router = APIRouter(prefix="/public/businesses", tags=["public"])
+invitations_router = APIRouter(prefix="/invitations", tags=["invitations"])
 
 
 @router.post("", response_model=BusinessRead, status_code=status.HTTP_201_CREATED)
@@ -66,3 +72,51 @@ def discover_businesses(
 @public_router.get("/{business_id}", response_model=BusinessPublic)
 def get_public_business(business_id: uuid.UUID, db: DbSession):
     return service.get_public_business(db, business_id)
+
+
+def _invitation_read(invitation: BusinessInvitation) -> InvitationRead:
+    return InvitationRead(
+        id=invitation.id,
+        email=invitation.email,
+        role=invitation.role,
+        employee_id=invitation.employee_id,
+        status=invitations.status_of(invitation),
+        expires_at=invitation.expires_at,
+        created_at=invitation.created_at,
+    )
+
+
+@router.post(
+    "/{business_id}/invitations",
+    response_model=InvitationCreated,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_invitation(data: InvitationCreate, ctx: AdminContext, db: DbSession):
+    """Invite by email (ADMIN invites STAFF; OWNER may also invite ADMIN). The response contains
+    the one-time token; emailing it is added with notifications in Phase 5."""
+    invitation, token = invitations.create_invitation(
+        db, ctx, data.email, data.role, data.employee_id
+    )
+    return InvitationCreated(**_invitation_read(invitation).model_dump(), token=token)
+
+
+@router.get("/{business_id}/invitations", response_model=list[InvitationRead])
+def list_invitations(ctx: AdminContext, db: DbSession):
+    return [_invitation_read(i) for i in invitations.list_invitations(db, ctx.business.id)]
+
+
+@router.delete("/{business_id}/invitations/{invitation_id}", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_invitation(invitation_id: uuid.UUID, ctx: AdminContext, db: DbSession) -> None:
+    invitations.revoke_invitation(db, ctx.business.id, invitation_id)
+
+
+@invitations_router.post("/accept", response_model=MemberRead)
+def accept_invitation(data: InvitationAccept, user: CurrentUser, db: DbSession):
+    """Accept as the logged-in user; the account email must match the invited email."""
+    member = invitations.accept_invitation(db, user, data.token)
+    return MemberRead(
+        id=member.id,
+        role=member.role,
+        created_at=member.created_at,
+        user={"id": user.id, "full_name": user.full_name, "email": user.email},
+    )

@@ -98,7 +98,7 @@ Indexes: `UNIQUE(token_hash)`, `(user_id)`, `(family_id)`.
 Constraints / indexes: `UNIQUE(business_id, user_id)` — one role per user per business; also the
 index used by **every** authorization check. `(user_id)` — "businesses I belong to".
 
-### business_invitations  [Phase 3] *(additional table)*
+### business_invitations  [✔ 0003] *(additional table)*
 Needed because invitations have their own lifecycle (pending → accepted / revoked / expired) and the
 invitee may not have an account yet.
 
@@ -107,7 +107,7 @@ invitee may not have an account yet.
 | id | uuid PK | |
 | business_id | uuid FK → businesses CASCADE | |
 | email | varchar(320) | lower-cased |
-| role | varchar CHECK in (`ADMIN`, `STAFF`) | owners cannot be invited |
+| role | varchar CHECK in (`ADMIN`, `STAFF`) (`ck_business_invitations_invitable_role`) | owners cannot be invited |
 | employee_id | uuid null | links the accepting user to an existing employee record; composite FK `(employee_id, business_id)` |
 | token_hash | char(64) **UNIQUE** | |
 | invited_by_user_id | uuid FK → users SET NULL | |
@@ -116,7 +116,7 @@ invitee may not have an account yet.
 
 Partial unique index: `(business_id, email) WHERE accepted_at IS NULL AND revoked_at IS NULL` — at most one open invitation per email per business.
 
-### employees  [Phase 3]
+### employees  [✔ 0003]
 An employee is a *bookable resource*. It may or may not be linked to a user account (a barber who
 never logs in is still bookable).
 
@@ -131,9 +131,9 @@ never logs in is still bookable).
 | is_active | bool default true | inactive employees are not bookable |
 | created_at, updated_at | timestamptz | |
 
-Constraints: `UNIQUE(id, business_id)` (composite FK target); partial `UNIQUE(business_id, user_id) WHERE user_id IS NOT NULL`. Index `(business_id)` — list employees of a business.
+Constraints: `UNIQUE(id, business_id)` (composite FK target); partial `UNIQUE(business_id, user_id) WHERE user_id IS NOT NULL` (one profile per member). Index `(business_id)` — list employees of a business.
 
-### services  [Phase 3]
+### services  [✔ 0003]
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
@@ -148,7 +148,7 @@ Constraints: `UNIQUE(id, business_id)` (composite FK target); partial `UNIQUE(bu
 
 Constraints: `UNIQUE(id, business_id)`; `UNIQUE(business_id, name)` — also serves "services of a business" lookups (leading column `business_id`).
 
-### employee_services  [Phase 3]
+### employee_services  [✔ 0003]
 | Column | Type | Notes |
 |---|---|---|
 | employee_id | uuid | PK part; composite FK `(employee_id, business_id)` → employees CASCADE |
@@ -157,7 +157,7 @@ Constraints: `UNIQUE(id, business_id)`; `UNIQUE(business_id, name)` — also ser
 
 Indexes: PK `(employee_id, service_id)` serves "services of an employee"; `(service_id)` serves "eligible employees for a service" (the availability and auto-assignment hot path).
 
-### employee_working_hours  [Phase 3]
+### employee_working_hours  [✔ 0003]
 Recurring weekly hours. Multiple rows per weekday allow split shifts.
 
 | Column | Type | Notes |
@@ -167,12 +167,12 @@ Recurring weekly hours. Multiple rows per weekday allow split shifts.
 | weekday | smallint CHECK 1–7 | |
 | start_time, end_time | time | CHECK `start_time < end_time` (overnight shifts not supported — see assumptions) |
 
-Index `(employee_id, weekday)`. Non-overlap of ranges on the same weekday is validated in the service layer (the set is replaced atomically — see BUSINESS_LOGIC.md).
+Index `(employee_id, weekday)`. Non-overlap of ranges on the same weekday is validated in the API schema (the set is replaced atomically under a row lock on the employee — see BUSINESS_LOGIC.md). A DB-level exclusion constraint would need a custom `timerange` type; judged not worth it for configuration data edited only through one code path.
 
-### employee_breaks  [Phase 3]
+### employee_breaks  [✔ 0003]
 Recurring weekly breaks (e.g. lunch). Same shape and constraints as working hours. Index `(employee_id, weekday)`.
 
-### availability_exceptions  [Phase 3]
+### availability_exceptions  [✔ 0003]
 Date-based overrides: days off, holidays, vacations, temporary schedule changes.
 
 | Column | Type | Notes |
@@ -187,7 +187,7 @@ Date-based overrides: days off, holidays, vacations, temporary schedule changes.
 | created_at | timestamptz | |
 
 Additional CHECKs: `kind = 'CUSTOM_HOURS'` requires times and a non-NULL `employee_id` (business-wide rows may only be `UNAVAILABLE`).
-Index `(business_id, start_date, end_date)` — candidate; to be validated with `EXPLAIN ANALYZE` in Phase 5 (tables are small per business, so this may be unnecessary).
+Index `(business_id, start_date, end_date)` — serves the per-business date-range listing; to be re-validated with `EXPLAIN ANALYZE` in Phase 5 (tables are small per business, so it may turn out unnecessary).
 
 ### customers  [Phase 4]
 Business-scoped customer records. The same person booking at two businesses has two customer rows —

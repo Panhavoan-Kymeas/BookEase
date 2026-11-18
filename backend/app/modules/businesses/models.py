@@ -1,7 +1,18 @@
 import uuid
+from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, String, Text, UniqueConstraint, true
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import (
@@ -91,3 +102,38 @@ class BusinessMember(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
 
     business: Mapped[Business] = relationship(lazy="raise")
     user: Mapped[User] = relationship(lazy="raise")
+
+
+class BusinessInvitation(UUIDPrimaryKeyMixin, CreatedAtMixin, Base):
+    """Invitation to join a business. The token is stored hashed; status is derived."""
+
+    __tablename__ = "business_invitations"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["employee_id", "business_id"],
+            ["employees.id", "employees.business_id"],
+            ondelete="CASCADE",
+            name="fk_business_invitations_employee_business",
+        ),
+        CheckConstraint("role IN ('ADMIN', 'STAFF')", name="invitable_role"),
+        # At most one open invitation per email per business.
+        Index(
+            "uq_business_invitations_open_email",
+            "business_id",
+            "email",
+            unique=True,
+            postgresql_where=text("accepted_at IS NULL AND revoked_at IS NULL"),
+        ),
+    )
+
+    business_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("businesses.id", ondelete="CASCADE"))
+    email: Mapped[str] = mapped_column(String(320))
+    role: Mapped[MemberRole] = mapped_column(str_enum(MemberRole, "invitation_role"))
+    employee_id: Mapped[uuid.UUID | None]
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    invited_by_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    expires_at: Mapped[datetime]
+    accepted_at: Mapped[datetime | None]
+    revoked_at: Mapped[datetime | None]

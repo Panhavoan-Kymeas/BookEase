@@ -24,3 +24,18 @@ export interface Page<T> {
   limit: number;
   offset: number;
 }
+
+export type Employee = Schemas["EmployeeRead"];
+export type EmployeeCreate = Schemas["EmployeeCreate"];
+export type EmployeeUpdate = Schemas["EmployeeUpdate"];
+export type EmployeePublic = Schemas["EmployeePublic"];
+export type Service = Schemas["ServiceRead"];
+export type ServiceCreate = Schemas["ServiceCreate"];
+export type ServiceUpdate = Schemas["ServiceUpdate"];
+export type ServicePublic = Schemas["ServicePublic"];
+export type WeeklyInterval = Schemas["WeeklyInterval"];
+export type AvailabilityException = Schemas["ExceptionRead"];
+export type ExceptionCreate = Schemas["ExceptionCreate"];
+export type ExceptionKind = Schemas["ExceptionKind"];
+export type Invitation = Schemas["InvitationRead"];
+export type InvitationCreated = Schemas["InvitationCreated"];
