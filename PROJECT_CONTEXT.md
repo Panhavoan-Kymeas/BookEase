@@ -378,7 +378,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **185 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **186 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
 - ◐ **Phase 5 engineering:** idempotency for `POST /appointments` done (record in the same
@@ -386,13 +386,13 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   frontend sends a key per booking choice; migration `0005`; incl. concurrent double-submit test);
   Redis fixed-window rate limiting on login/register/availability/booking (fails open, trusted-proxy
   aware); Redis cache for public availability with per-business version invalidated after commit.
-  Public profile and services are cached under the same version. Pending: notifications/reminders/stale-PENDING
+  Public profile and services are cached under the same version. Computed effective-schedule
+  endpoint (working/busy/free per day) for staff. Pending: notifications/reminders/stale-PENDING
   expiry, EXPLAIN ANALYZE index verification.
 
 ### Pending
 - Rest of Phase 5, Phases 6–7.
 - Invitation emails (Phase 5) — for now the inviter shares the one-time accept link shown in the UI.
-- Computed effective-schedule endpoint `GET .../employees/{id}/schedule`.
 
 ### Known bugs
 - (none known)

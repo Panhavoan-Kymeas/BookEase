@@ -16,8 +16,16 @@ from app.modules.availability.engine import (
     Slot,
     WeeklyRule,
     compute_slots,
+    subtract,
+    to_utc,
+    working_intervals,
 )
-from app.modules.availability.schemas import AvailabilityRead, SlotRead
+from app.modules.availability.schemas import (
+    AvailabilityRead,
+    IntervalRead,
+    ScheduleDay,
+    SlotRead,
+)
 from app.modules.businesses.models import Business
 from app.modules.businesses.service import get_public_business
 from app.modules.employees.models import Employee, EmployeeService
@@ -191,3 +199,31 @@ def get_availability_cached(
     )
     cache.set_json(key, result.model_dump(mode="json"), CACHE_TTL_SECONDS)
     return result
+
+
+def effective_schedule(
+    db: Session, business: Business, employee_id: uuid.UUID, date_from: date, date_to: date
+) -> list[ScheduleDay]:
+    """Per local day: computed working, busy and free time (same engine as availability)."""
+    if date_to < date_from or (date_to - date_from).days >= MAX_DAYS:
+        raise BusinessRuleError(
+            f"date_to must be on or after date_from, at most {MAX_DAYS} days.", code="INVALID_RANGE"
+        )
+    data = load_schedule_data(db, business, [employee_id], date_from, date_to)
+    busy_all = data.busy.get(employee_id, [])
+    days = []
+    for offset in range((date_to - date_from).days + 1):
+        day = date_from + timedelta(days=offset)
+        working = working_intervals(data, employee_id, day)
+        start = to_utc(day, datetime.min.time(), data.timezone)
+        end = to_utc(day + timedelta(days=1), datetime.min.time(), data.timezone)
+        busy = [(max(s, start), min(e, end)) for s, e in busy_all if s < end and e > start]
+        days.append(
+            ScheduleDay(
+                date=day,
+                working=[IntervalRead(start_at=s, end_at=e) for s, e in working],
+                busy=[IntervalRead(start_at=s, end_at=e) for s, e in busy],
+                free=[IntervalRead(start_at=s, end_at=e) for s, e in subtract(working, busy)],
+            )
+        )
+    return days

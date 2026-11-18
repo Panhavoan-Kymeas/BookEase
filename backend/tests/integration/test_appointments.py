@@ -402,3 +402,27 @@ def test_deactivation_reports_future_active_appointments(client: TestClient, sho
     )
     assert response.status_code == 200
     assert response.json()["active_future_appointments"] == 1
+
+
+def test_effective_schedule(client: TestClient, db_session: Session, shop: dict):
+    book(client, shop, at(10), shop["anna"])  # busy 10:00-10:45 (incl. buffer)
+    url = f"/api/v1/businesses/{shop['business'].id}/employees/{shop['anna'].id}/schedule"
+    params = {"date_from": "2026-12-07", "date_to": "2026-12-08"}
+    days = client.get(url, params=params, headers=auth_headers(shop["staff"])).json()
+    monday, tuesday = days
+    assert [(i["start_at"][11:16], i["end_at"][11:16]) for i in monday["working"]] == [
+        ("09:00", "12:00"),
+        ("13:00", "17:00"),
+    ]
+    assert [(i["start_at"][11:16], i["end_at"][11:16]) for i in monday["busy"]] == [
+        ("10:00", "10:45")
+    ]
+    assert [i["start_at"][11:16] for i in monday["free"]] == ["09:00", "10:45", "13:00"]
+    assert tuesday["working"] == [] and tuesday["free"] == []
+    too_long = client.get(
+        url,
+        params={"date_from": "2026-12-01", "date_to": "2027-02-01"},
+        headers=auth_headers(shop["staff"]),
+    )
+    assert too_long.status_code == 422
+    assert client.get(url, params=params, headers=auth_headers(shop["outsider"])).status_code == 403

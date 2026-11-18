@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, status
 
 from app.api.deps import DbSession, StaffContext
 from app.core.pagination import Page, PageParams, page_params
+from app.modules.availability.schemas import ScheduleDay
+from app.modules.availability.service import effective_schedule
 from app.modules.employees.service import get_employee
 from app.modules.schedules import service
 from app.modules.schedules.models import EmployeeBreak, EmployeeWorkingHours
@@ -73,3 +75,12 @@ def create_exception(data: ExceptionCreate, ctx: StaffContext, db: DbSession):
 @router.delete("/availability-exceptions/{exception_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_exception(exception_id: uuid.UUID, ctx: StaffContext, db: DbSession) -> None:
     service.delete_exception(db, ctx, exception_id)
+
+
+@router.get("/employees/{employee_id}/schedule", response_model=list[ScheduleDay])
+def get_effective_schedule(
+    employee_id: uuid.UUID, date_from: date, date_to: date, ctx: StaffContext, db: DbSession
+):
+    """Computed per day in the business timezone: working, busy and free intervals (UTC)."""
+    get_employee(db, ctx.business.id, employee_id)  # tenant-scoped 404
+    return effective_schedule(db, ctx.business, employee_id, date_from, date_to)

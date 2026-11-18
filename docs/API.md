@@ -104,7 +104,7 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
 | GET / PUT | `/businesses/{business_id}/employees/{employee_id}/breaks` | S / A or self | weekly breaks | ✔ 3 |
 | GET / POST | `/businesses/{business_id}/availability-exceptions?employee_id=&date_from=&date_to=` | S / A or self | days off, holidays, custom hours | ✔ 3 |
 | DELETE | `/businesses/{business_id}/availability-exceptions/{exception_id}` | A or self | remove (edit = delete + create; no PATCH) | ✔ 3 |
-| GET | `/businesses/{business_id}/employees/{employee_id}/schedule?date_from=&date_to=` | S | effective schedule per day (computed) | 4 |
+| GET | `/businesses/{business_id}/employees/{employee_id}/schedule?date_from=&date_to=` | S | effective schedule per local day: `working`, `busy`, `free` UTC intervals (≤ 31 days) | ✔ 5 |
 
 ### Appointments
 | Method | Path | Auth | Purpose | Phase |
@@ -172,4 +172,3 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
 - Appointment responses embed `business`, `service`, `employee`, `customer` as `{id, name}` plus
   `business_timezone`, loaded in the same query (no N+1; tested).
 - `/status` accepts `CONFIRMED`, `COMPLETED`, `NO_SHOW`; cancelling uses `/cancel`.
-- `GET /businesses/{id}/employees/{id}/schedule` (computed effective schedule) is **not implemented**.
