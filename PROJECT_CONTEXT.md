@@ -7,8 +7,8 @@
 > pick a service, employee (or "any") and a free slot, and book; they can view, cancel and
 > reschedule their appointments. Businesses see and manage appointments (confirm, complete,
 > no-show, cancel) and customers. Double booking is prevented by a PostgreSQL exclusion constraint,
-> verified with real concurrent transactions. Phase 5 has started: booking idempotency keys and rate
-> limiting are done; notifications, caching and index verification are next — see the status table (§10).
+> verified with real concurrent transactions. Phase 5 has started: booking idempotency keys, rate
+> limiting and availability caching are done; notifications and index verification are next — see the status table (§10).
 
 ## Documentation map
 
@@ -378,14 +378,15 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **178 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **183 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
 - ◐ **Phase 5 engineering:** idempotency for `POST /appointments` done (record in the same
   transaction, replay, key-reuse detection, per-user scope, 24 h expiry with hourly Celery cleanup,
   frontend sends a key per booking choice; migration `0005`; incl. concurrent double-submit test);
   Redis fixed-window rate limiting on login/register/availability/booking (fails open, trusted-proxy
-  aware). Pending: Redis caching + invalidation, notifications/reminders/stale-PENDING
+  aware); Redis cache for public availability with per-business version invalidated after commit.
+  Pending: caching of public profile/services, notifications/reminders/stale-PENDING
   expiry, EXPLAIN ANALYZE index verification.
 
 ### Pending

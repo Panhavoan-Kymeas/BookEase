@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core import cache
 from app.core.errors import ConflictError, NotFoundError
 from app.modules.service_catalog.models import Service
 from app.modules.service_catalog.schemas import ServiceCreate, ServiceUpdate
@@ -35,6 +36,7 @@ def list_services(db: Session, business_id: uuid.UUID, active_only: bool = False
 def create_service(db: Session, business_id: uuid.UUID, data: ServiceCreate) -> Service:
     service = Service(business_id=business_id, **data.model_dump())
     db.add(service)
+    cache.invalidate_availability(db, business_id)
     try:
         db.commit()
     except IntegrityError as exc:
@@ -53,6 +55,7 @@ def update_service(
     service = get_service(db, business_id, service_id)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(service, field, value)
+    cache.invalidate_availability(db, business_id)
     try:
         db.commit()
     except IntegrityError as exc:

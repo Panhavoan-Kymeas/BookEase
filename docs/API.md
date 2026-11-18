@@ -162,7 +162,8 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
 ### Phase 4 behaviour notes
 - `GET /public/businesses/{id}/availability` returns `{service_id, timezone, date_from, days, slots}`;
   each slot has UTC `start_at`/`end_at` and the `employee_ids` who can take it (`days` 1–31,
-  default 7; `date_from` defaults to today in the business timezone). Not cached yet (Phase 5).
+  default 7; `date_from` defaults to today in the business timezone). Cached in Redis for up to
+  60 s, invalidated immediately (after commit) by any booking or schedule/service change.
 - `POST /appointments` body: `business_id`, `service_id`, `start_at` (timezone-aware, on the
   business's slot grid), optional `employee_id` (omitted = automatic assignment), `customer_note`.
   Header `Idempotency-Key` (1–255 chars) is **required**; repeating it with the same body replays

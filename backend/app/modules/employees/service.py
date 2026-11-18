@@ -7,6 +7,7 @@ from collections import defaultdict
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.core import cache
 from app.core.errors import BusinessRuleError, NotFoundError
 from app.modules.businesses.models import BusinessMember
 from app.modules.employees.models import Employee, EmployeeService
@@ -93,6 +94,7 @@ def create_employee(db: Session, business_id: uuid.UUID, data: EmployeeCreate) -
             )
     employee = Employee(business_id=business_id, **data.model_dump())
     db.add(employee)
+    cache.invalidate_availability(db, business_id)
     db.commit()
     logger.info(
         "employee.created", extra={"business_id": str(business_id), "employee_id": str(employee.id)}
@@ -106,6 +108,7 @@ def update_employee(
     employee = get_employee(db, business_id, employee_id)
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(employee, field, value)
+    cache.invalidate_availability(db, business_id)
     db.commit()
     if data.is_active is False:
         logger.info("employee.deactivated", extra={"employee_id": str(employee_id)})
@@ -139,5 +142,6 @@ def set_employee_services(
         EmployeeService(employee_id=employee.id, service_id=sid, business_id=business_id)
         for sid in wanted
     )
+    cache.invalidate_availability(db, business_id)
     db.commit()
     return to_read(employee, sorted(wanted))

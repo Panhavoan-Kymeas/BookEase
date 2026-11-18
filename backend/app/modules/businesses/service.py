@@ -10,6 +10,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
+from app.core import cache
 from app.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from app.core.pagination import PageParams, paginate
 from app.modules.businesses.models import Business, BusinessMember, BusinessStatus, MemberRole
@@ -57,6 +58,7 @@ def create_business(db: Session, owner: User, data: BusinessCreate) -> Business:
 def update_business(db: Session, business: Business, data: BusinessUpdate) -> Business:
     for field, value in data.model_dump(exclude_unset=True).items():
         setattr(business, field, value)
+    cache.invalidate_availability(db, business.id)
     db.commit()
     logger.info("business.updated", extra={"business_id": str(business.id)})
     return business

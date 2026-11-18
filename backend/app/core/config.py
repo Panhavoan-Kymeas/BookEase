@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
     trusted_proxies: Annotated[list[str], NoDecode] = Field(default_factory=list)
     rate_limit_enabled: bool = True
+    cache_enabled: bool = True
 
     @field_validator("cors_origins", "trusted_proxies", mode="before")
     @classmethod

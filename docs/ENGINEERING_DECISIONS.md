@@ -103,7 +103,7 @@ context) and migrations. Revisit if the project grows.
 
 ## Part B — Core backend concepts
 
-### Redis caching — *Proposed*
+### Redis caching — *Accepted; availability implemented* (`app/core/cache.py`, `availability/service.py::get_availability_cached`). Profile/services caching still pending
 1. **Problem:** public business pages, service lists and availability are read far more often than
    they change; availability is the most expensive computation in the system.
 2. **Where:** `app/core/cache.py` (helpers), used by `businesses`, `service_catalog`, `availability` services.
@@ -121,7 +121,7 @@ context) and migrations. Revisit if the project grows.
 **Redis unavailable:** cache calls are wrapped; connection errors are logged at `WARNING` and treated
 as a miss (fail-open). Short socket timeouts keep the request from hanging.
 
-### Cache invalidation — *Proposed*
+### Cache invalidation — *Accepted; availability version implemented*
 - Profile/services: explicit `DEL` after the commit of any update to the business, a service or an
   employee-service assignment.
 - Availability: **version key** `avail:{biz}:ver` incremented (`INCR`) after any appointment,
@@ -129,6 +129,11 @@ as a miss (fail-open). Short socket timeouts keep the request from hanging.
   availability key, so all cached availability of the business is invalidated in O(1) without `SCAN`;
   orphaned keys expire by TTL.
 - Invalidation happens after commit so another request cannot re-cache pre-commit data.
+  Implemented by registering the business id on the session (`cache.invalidate_availability`)
+  and bumping in a SQLAlchemy `after_commit` listener; `after_rollback` discards it, so failed
+  changes bump nothing. Call sites: employee create/update/services, weekly hours/breaks,
+  exceptions, service create/update, business update, every appointment write.
+- `CACHE_ENABLED=false` disables caching (test suite default, except `test_cache.py`).
 
 ### Rate limiting — *Accepted, implemented* (`app/core/rate_limit.py`)
 1. **Problem:** credential stuffing on login, spam registrations, scraping of availability, booking abuse.

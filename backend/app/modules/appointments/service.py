@@ -16,7 +16,7 @@ from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
-from app.core import clock
+from app.core import cache, clock
 from app.core.errors import (
     BusinessRuleError,
     ConflictError,
@@ -400,6 +400,7 @@ def book(
         result = reload(db, appointment.id)
         if record is not None:
             idempotency.complete(record, 201, result.model_dump(mode="json"), appointment.id)
+        cache.invalidate_availability(db, business.id)
         db.commit()  # appointment, event and consumed key become visible atomically
         log.info("appointment.created", extra={"appointment_id": str(appointment.id)})
         return result
@@ -451,6 +452,7 @@ def update_status(
     previous = appointment.status
     appointment.status = target
     _event(db, appointment, EVENT_FOR_STATUS[target], user, previous.value)
+    cache.invalidate_availability(db, appointment.business_id)
     db.commit()
     return reload(db, appointment.id)
 
@@ -473,6 +475,7 @@ def cancel(
     )
     appointment.cancellation_reason = reason
     _event(db, appointment, EventType.CANCELLED, user, previous.value, {"reason": reason})
+    cache.invalidate_availability(db, appointment.business_id)
     db.commit()
     log.info("appointment.cancelled", extra={"appointment_id": str(appointment.id)})
     return reload(db, appointment.id)
@@ -532,5 +535,6 @@ def reschedule(
             "new": {"start_at": new_start.isoformat(), "employee_id": str(target_employee)},
         },
     )
+    cache.invalidate_availability(db, appointment.business_id)
     db.commit()
     return reload(db, appointment.id)

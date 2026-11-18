@@ -103,7 +103,8 @@ PostgreSQL-specific and are exactly what must be tested.
 - Phase 5: idempotency (replay, reuse with a different body, per-user scope, failed request
   doesn't consume the key, required header, expiry/cleanup, concurrent double submit); rate
   limiting against real Redis with an isolated key prefix (per IP+email, per IP, `Retry-After`,
-  fail-open on Redis errors, spoofed `X-Forwarded-For` ignored).
+  fail-open on Redis errors, spoofed `X-Forwarded-For` ignored); availability cache (hit avoids
+  schedule queries, invalidation by schedule change and booking, rollback doesn't bump, fail-open).
 
 ## 4. Running tests
 

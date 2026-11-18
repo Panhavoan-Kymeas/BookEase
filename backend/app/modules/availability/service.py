@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.core import clock
+from app.core import cache, clock
 from app.core.errors import BusinessRuleError, NotFoundError
 from app.modules.availability.engine import (
     ExceptionRule,
@@ -17,6 +17,7 @@ from app.modules.availability.engine import (
     WeeklyRule,
     compute_slots,
 )
+from app.modules.availability.schemas import AvailabilityRead, SlotRead
 from app.modules.businesses.models import Business
 from app.modules.businesses.service import get_public_business
 from app.modules.employees.models import Employee, EmployeeService
@@ -154,3 +155,39 @@ def get_availability(
         latest,
     )
     return business, slots, first_day
+
+
+CACHE_TTL_SECONDS = 60
+
+
+def get_availability_cached(
+    db: Session,
+    business_id: uuid.UUID,
+    service_id: uuid.UUID,
+    employee_id: uuid.UUID | None,
+    date_from: date | None,
+    days: int,
+) -> AvailabilityRead:
+    """Cache-aside around `get_availability`. Display only: booking always re-validates."""
+    business = get_public_business(db, business_id)
+    first_day = date_from or clock.now().astimezone(ZoneInfo(business.timezone)).date()
+    version = cache.availability_version(business_id)
+    key = f"avail:{business_id}:v{version}:{service_id}:{employee_id or 'any'}:{first_day}:{days}"
+    cached = cache.get_json(key)
+    if cached is not None:
+        return AvailabilityRead.model_validate(cached)
+    _, slots, first_day = get_availability(
+        db, business_id, service_id, employee_id, first_day, days
+    )
+    result = AvailabilityRead(
+        service_id=service_id,
+        timezone=business.timezone,
+        date_from=first_day,
+        days=days,
+        slots=[
+            SlotRead(start_at=s.start_at, end_at=s.end_at, employee_ids=list(s.employee_ids))
+            for s in slots
+        ],
+    )
+    cache.set_json(key, result.model_dump(mode="json"), CACHE_TTL_SECONDS)
+    return result

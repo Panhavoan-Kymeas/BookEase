@@ -12,6 +12,7 @@ from sqlalchemy import Select, delete, or_, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import BusinessContext
+from app.core import cache
 from app.core.errors import ForbiddenError, NotFoundError
 from app.core.pagination import PageParams, paginate
 from app.modules.businesses.models import MemberRole
@@ -56,6 +57,7 @@ def replace_weekly(
     ensure_can_edit_schedule(ctx, employee)
     db.execute(delete(model).where(model.employee_id == employee.id))
     db.add_all(model(employee_id=employee.id, **interval.model_dump()) for interval in intervals)
+    cache.invalidate_availability(db, employee.business_id)
     db.commit()
     logger.info(
         "schedule.weekly_replaced",
@@ -106,6 +108,7 @@ def create_exception(
         ensure_can_edit_schedule(ctx, employee)
     exception = AvailabilityException(business_id=ctx.business.id, **data.model_dump())
     db.add(exception)
+    cache.invalidate_availability(db, ctx.business.id)
     db.commit()
     logger.info(
         "schedule.exception_created",
@@ -130,4 +133,5 @@ def delete_exception(db: Session, ctx: BusinessContext, exception_id: uuid.UUID)
         employee = get_employee(db, ctx.business.id, exception.employee_id, for_update=True)
         ensure_can_edit_schedule(ctx, employee)
     db.delete(exception)
+    cache.invalidate_availability(db, ctx.business.id)
     db.commit()
