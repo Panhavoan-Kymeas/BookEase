@@ -3,12 +3,12 @@
 > **Start here.** This is the central, always-current description of the project: what it is, how it
 > is built, and exactly what state it is in. Detailed documents live in [`docs/`](docs/).
 >
-> **Current state (2026-11-18): Phase 4 backend complete, Phase 4 frontend in progress.**
-> Availability calculation (timezone/DST-aware), booking with specific or automatic employee
-> assignment, the PostgreSQL exclusion constraint against double booking (verified with real
-> concurrent transactions), status transitions, cancellation, rescheduling, audit events and
-> business-scoped customers are implemented and tested via the API. Idempotency keys,
-> notifications, caching and rate limiting are Phase 5 — see the status table (§10).
+> **Current state (2026-11-18): Phase 4 (appointments) complete.** Customers can find a business,
+> pick a service, employee (or "any") and a free slot, and book; they can view, cancel and
+> reschedule their appointments. Businesses see and manage appointments (confirm, complete,
+> no-show, cancel) and customers. Double booking is prevented by a PostgreSQL exclusion constraint,
+> verified with real concurrent transactions. Idempotency keys, notifications, caching and rate
+> limiting are Phase 5 — see the status table (§10).
 
 ## Documentation map
 
@@ -340,7 +340,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 | 1 Foundation | repo structure; FastAPI app factory, config, logging, error envelope, health checks; SQLAlchemy + Alembic (btree_gist migration); React/Vite/Tailwind/Router/Query shell; Docker Compose (db, redis, api, worker, beat, frontend, mailpit); pytest infrastructure on PostgreSQL; ruff/eslint | `docker compose up` works; `/health/ready` green; pytest + lint pass | ☑ |
 | 2 Auth & tenancy | users, register/login/refresh/logout, profile; businesses, memberships, RBAC deps, tenant isolation; public business discovery; frontend auth + business creation | auth & tenancy tests in TESTING.md pass | ☑ |
 | 3 Business management | employees, invitations, services, assignments, working hours, breaks, exceptions; dashboard pages for these | CRUD + permission tests pass | ☑ |
-| 4 Appointments | availability engine + endpoint, booking (specific/auto), exclusion constraint, transitions, cancel, reschedule, history, customers; booking wizard + customer pages | booking + concurrency tests pass | ☐ |
+| 4 Appointments | availability engine + endpoint, booking (specific/auto), exclusion constraint, transitions, cancel, reschedule, history, customers; booking wizard + customer pages | booking + concurrency tests pass | ☑ |
 | 5 Engineering | idempotency, Redis caching + invalidation, rate limiting, Celery notifications/reminders/cleanup, index verification with EXPLAIN ANALYZE, N+1 tests | related tests pass; EXPLAIN findings documented | ☐ |
 | 6 Payments & dashboard | simulated payments/refunds, reports, dashboard overview/calendar, staff booking on behalf, customer search | tests pass; dashboard usable | ☐ |
 | 7 Refinement | security review, performance investigation, test gaps, docs review, seed data | all checklists green | ☐ |
@@ -348,6 +348,13 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 ### Completed
 - ☑ Requirements captured (`docs/REQUIREMENTS.md`)
 - ☑ Design documentation (all `docs/*.md`)
+- ☑ **Phase 4 appointments:** pure timezone/DST-aware availability engine + public endpoint;
+  booking for a specific employee or automatic assignment (load-balanced, SAVEPOINT retry);
+  exclusion constraint `appointments_no_overlap`; status transitions; cancellation (customer notice
+  window); in-place rescheduling; audit events; my/business appointment lists; business-scoped
+  customers (search, notes, history). Frontend: booking wizard (`/b/:id/book`), My appointments
+  (cancel, reschedule with slot picker), dashboard Appointments (filters, actions) and Customers
+  (search, notes). Migration `0004`; unit, integration and real-concurrency tests.
 - ☑ **Phase 3 business management:** employees (optional account link, deactivation),
   services (NUMERIC price, duration, buffer, active flag, unique name per business), service
   assignments (whole-set replace, composite-FK tenant guarantee), weekly working hours and breaks
@@ -374,24 +381,22 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 - Test suite: **166 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
-- ◐ **Phase 4 appointments:** backend complete — availability engine + public endpoint, booking
-  (specific/auto-assign with SAVEPOINT retry), exclusion constraint, transitions, cancel (notice
-  window for customers), reschedule (in place, events), my/business appointment lists, customers
-  (search, notes, history), migration `0004`, incl. real-concurrency tests. **Frontend booking flow
-  and appointment pages are not done yet.**
+- (none)
 
 ### Pending
 - Phases 3–7. Rate limiting on login/register (marked RL in API.md) arrives in Phase 5.
 - Invitation emails (Phase 5) — for now the inviter shares the one-time accept link shown in the UI.
 - Deactivating an employee does not yet report their future appointments.
 - Computed effective-schedule endpoint `GET .../employees/{id}/schedule`.
-- Phase 4 frontend: booking wizard, my appointments, dashboard appointments/customers.
 
 ### Known bugs
 - (none known)
 
 ### Missing tests
-- All (see checklist in [docs/TESTING.md](docs/TESTING.md#3-required-scenarios-from-the-brief)).
+- Frontend has no automated tests yet (typecheck, lint and build only; flows verified manually
+  against the API). Remaining backend scenarios are listed in
+  [docs/TESTING.md](docs/TESTING.md#3-required-scenarios-from-the-brief) (idempotency, payments,
+  notifications — later phases).
 
 ### Technical debt
 - Starlette deprecates `httpx` for its TestClient in favour of `httpx2`; the switch was deferred

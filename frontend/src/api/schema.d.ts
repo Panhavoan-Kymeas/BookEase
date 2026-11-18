@@ -487,6 +487,178 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/appointments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Mine */
+    get: operations["list_mine_api_v1_appointments_get"];
+    put?: never;
+    /** Book */
+    post: operations["book_api_v1_appointments_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/appointments/{appointment_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Appointment */
+    get: operations["get_appointment_api_v1_appointments__appointment_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/appointments/{appointment_id}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Events */
+    get: operations["get_events_api_v1_appointments__appointment_id__events_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/appointments/{appointment_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Cancel */
+    patch: operations["cancel_api_v1_appointments__appointment_id__cancel_patch"];
+    trace?: never;
+  };
+  "/api/v1/appointments/{appointment_id}/reschedule": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Reschedule */
+    patch: operations["reschedule_api_v1_appointments__appointment_id__reschedule_patch"];
+    trace?: never;
+  };
+  "/api/v1/appointments/{appointment_id}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update Status */
+    patch: operations["update_status_api_v1_appointments__appointment_id__status_patch"];
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/appointments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List Business Appointments */
+    get: operations["list_business_appointments_api_v1_businesses__business_id__appointments_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/customers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Search */
+    get: operations["search_api_v1_businesses__business_id__customers_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/customers/{customer_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Customer */
+    get: operations["get_customer_api_v1_businesses__business_id__customers__customer_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Update Customer */
+    patch: operations["update_customer_api_v1_businesses__business_id__customers__customer_id__patch"];
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/customers/{customer_id}/appointments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Customer History */
+    get: operations["customer_history_api_v1_businesses__business_id__customers__customer_id__appointments_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/public/businesses": {
     parameters: {
       query?: never;
@@ -558,10 +730,114 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/public/businesses/{business_id}/availability": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Availability */
+    get: operations["get_availability_api_v1_public_businesses__business_id__availability_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** AppointmentCreate */
+    AppointmentCreate: {
+      /**
+       * Business Id
+       * Format: uuid
+       */
+      business_id: string;
+      /**
+       * Service Id
+       * Format: uuid
+       */
+      service_id: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Employee Id */
+      employee_id?: string | null;
+      /** Customer Note */
+      customer_note?: string | null;
+    };
+    /** AppointmentRead */
+    AppointmentRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      business: components["schemas"]["NamedRef"];
+      /** Business Timezone */
+      business_timezone: string;
+      service: components["schemas"]["NamedRef"];
+      employee: components["schemas"]["NamedRef"];
+      customer: components["schemas"]["NamedRef"];
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /**
+       * End At
+       * Format: date-time
+       */
+      end_at: string;
+      status: components["schemas"]["AppointmentStatus"];
+      /** Price */
+      price: string;
+      /** Currency */
+      currency: string;
+      /** Customer Note */
+      customer_note: string | null;
+      /** Cancellation Reason */
+      cancellation_reason: string | null;
+      cancelled_by: components["schemas"]["CancelledBy"] | null;
+      /** Cancelled At */
+      cancelled_at: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * AppointmentStatus
+     * @enum {string}
+     */
+    AppointmentStatus: "PENDING" | "CONFIRMED" | "CANCELLED" | "COMPLETED" | "NO_SHOW";
+    /** AvailabilityRead */
+    AvailabilityRead: {
+      /**
+       * Service Id
+       * Format: uuid
+       */
+      service_id: string;
+      /** Timezone */
+      timezone: string;
+      /**
+       * Date From
+       * Format: date
+       */
+      date_from: string;
+      /** Days */
+      days: number;
+      /** Slots */
+      slots: components["schemas"]["SlotRead"][];
+    };
     /** BusinessCreate */
     BusinessCreate: {
       /** Description */
@@ -760,6 +1036,51 @@ export interface components {
       /** Auto Confirm Bookings */
       auto_confirm_bookings?: boolean | null;
     };
+    /** CancelRequest */
+    CancelRequest: {
+      /** Reason */
+      reason?: string | null;
+    };
+    /**
+     * CancelledBy
+     * @enum {string}
+     */
+    CancelledBy: "CUSTOMER" | "BUSINESS" | "SYSTEM";
+    /** CustomerRead */
+    CustomerRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** User Id */
+      user_id: string | null;
+      /** Full Name */
+      full_name: string;
+      /** Email */
+      email: string | null;
+      /** Phone */
+      phone: string | null;
+      /** Notes */
+      notes: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * CustomerUpdate
+     * @description Staff may edit internal notes and contact details of the business's own record.
+     */
+    CustomerUpdate: {
+      /** Full Name */
+      full_name?: string | null;
+      /** Phone */
+      phone?: string | null;
+      /** Notes */
+      notes?: string | null;
+    };
     /** EmployeeCreate */
     EmployeeCreate: {
       /** Display Name */
@@ -835,6 +1156,44 @@ export interface components {
       /** Is Active */
       is_active?: boolean | null;
     };
+    /** EventRead */
+    EventRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      event_type: components["schemas"]["EventType"];
+      /** From Status */
+      from_status: string | null;
+      /** To Status */
+      to_status: string | null;
+      /** Actor User Id */
+      actor_user_id: string | null;
+      /** Data */
+      data: {
+        [key: string]: unknown;
+      };
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * EventType
+     * @enum {string}
+     */
+    EventType:
+      | "CREATED"
+      | "CONFIRMED"
+      | "CANCELLED"
+      | "RESCHEDULED"
+      | "COMPLETED"
+      | "NO_SHOW"
+      | "PAYMENT_SUCCEEDED"
+      | "PAYMENT_FAILED"
+      | "REFUNDED";
     /** ExceptionCreate */
     ExceptionCreate: {
       /**
@@ -1041,10 +1400,42 @@ export interface components {
       business: components["schemas"]["BusinessSummary"];
       role: components["schemas"]["MemberRole"];
     };
+    /** NamedRef */
+    NamedRef: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+    };
+    /** Page[AppointmentRead] */
+    Page_AppointmentRead_: {
+      /** Items */
+      items: components["schemas"]["AppointmentRead"][];
+      /** Total */
+      total: number;
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+    };
     /** Page[BusinessPublic] */
     Page_BusinessPublic_: {
       /** Items */
       items: components["schemas"]["BusinessPublic"][];
+      /** Total */
+      total: number;
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+    };
+    /** Page[CustomerRead] */
+    Page_CustomerRead_: {
+      /** Items */
+      items: components["schemas"]["CustomerRead"][];
       /** Total */
       total: number;
       /** Limit */
@@ -1095,6 +1486,16 @@ export interface components {
       full_name: string;
       /** Phone */
       phone?: string | null;
+    };
+    /** RescheduleRequest */
+    RescheduleRequest: {
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Employee Id */
+      employee_id?: string | null;
     };
     /** ServiceCreate */
     ServiceCreate: {
@@ -1186,6 +1587,29 @@ export interface components {
       price?: number | string | null;
       /** Is Active */
       is_active?: boolean | null;
+    };
+    /** SlotRead */
+    SlotRead: {
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /**
+       * End At
+       * Format: date-time
+       */
+      end_at: string;
+      /** Employee Ids */
+      employee_ids: string[];
+    };
+    /** StatusUpdate */
+    StatusUpdate: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "CONFIRMED" | "COMPLETED" | "NO_SHOW";
     };
     /** TokenResponse */
     TokenResponse: {
@@ -2425,6 +2849,426 @@ export interface operations {
       };
     };
   };
+  list_mine_api_v1_appointments_get: {
+    parameters: {
+      query?: {
+        scope?: "upcoming" | "past";
+        status?: components["schemas"]["AppointmentStatus"] | null;
+        /** @description Page size */
+        limit?: number;
+        /** @description Number of items to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_AppointmentRead_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  book_api_v1_appointments_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AppointmentCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_appointment_api_v1_appointments__appointment_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_events_api_v1_appointments__appointment_id__events_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EventRead"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  cancel_api_v1_appointments__appointment_id__cancel_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CancelRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reschedule_api_v1_appointments__appointment_id__reschedule_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RescheduleRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_status_api_v1_appointments__appointment_id__status_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        appointment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StatusUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_business_appointments_api_v1_businesses__business_id__appointments_get: {
+    parameters: {
+      query?: {
+        date_from?: string | null;
+        date_to?: string | null;
+        employee_id?: string | null;
+        customer_id?: string | null;
+        status?: components["schemas"]["AppointmentStatus"] | null;
+        sort?: "start_at" | "-start_at";
+        /** @description Page size */
+        limit?: number;
+        /** @description Number of items to skip */
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_AppointmentRead_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  search_api_v1_businesses__business_id__customers_get: {
+    parameters: {
+      query?: {
+        q?: string | null;
+        /** @description Page size */
+        limit?: number;
+        /** @description Number of items to skip */
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_CustomerRead_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_customer_api_v1_businesses__business_id__customers__customer_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        customer_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomerRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  update_customer_api_v1_businesses__business_id__customers__customer_id__patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        customer_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CustomerUpdate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomerRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  customer_history_api_v1_businesses__business_id__customers__customer_id__appointments_get: {
+    parameters: {
+      query?: {
+        /** @description Page size */
+        limit?: number;
+        /** @description Number of items to skip */
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        customer_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_AppointmentRead_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   discover_businesses_api_v1_public_businesses_get: {
     parameters: {
       query?: {
@@ -2544,6 +3388,42 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["EmployeePublic"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_availability_api_v1_public_businesses__business_id__availability_get: {
+    parameters: {
+      query: {
+        service_id: string;
+        employee_id?: string | null;
+        date_from?: string | null;
+        days?: number;
+      };
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AvailabilityRead"];
         };
       };
       /** @description Validation Error */

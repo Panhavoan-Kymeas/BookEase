@@ -29,6 +29,9 @@ export function RootLayout() {
           <div className="flex items-center gap-1">
             {status === "authenticated" && user && (
               <>
+                <NavLink to="/appointments" className={linkClass}>
+                  My appointments
+                </NavLink>
                 <NavLink to="/account" className={linkClass}>
                   {user.full_name}
                 </NavLink>

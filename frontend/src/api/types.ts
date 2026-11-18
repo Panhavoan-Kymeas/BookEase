@@ -39,3 +39,11 @@ export type ExceptionCreate = Schemas["ExceptionCreate"];
 export type ExceptionKind = Schemas["ExceptionKind"];
 export type Invitation = Schemas["InvitationRead"];
 export type InvitationCreated = Schemas["InvitationCreated"];
+
+export type Availability = Schemas["AvailabilityRead"];
+export type Slot = Schemas["SlotRead"];
+export type Appointment = Schemas["AppointmentRead"];
+export type AppointmentCreate = Schemas["AppointmentCreate"];
+export type AppointmentStatus = Schemas["AppointmentStatus"];
+export type AppointmentEvent = Schemas["EventRead"];
+export type Customer = Schemas["CustomerRead"];

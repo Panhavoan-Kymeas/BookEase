@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
 import { ErrorState } from "../../components/ui/ErrorState";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -25,7 +25,18 @@ export function BusinessProfilePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={business.name} subtitle={address || undefined} />
+      <PageHeader
+        title={business.name}
+        subtitle={address || undefined}
+        actions={
+          <Link
+            to="book"
+            className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+          >
+            Book an appointment
+          </Link>
+        }
+      />
       {business.description && <p className="max-w-2xl text-slate-700">{business.description}</p>}
       <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         {business.phone && (
