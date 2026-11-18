@@ -47,3 +47,10 @@ export type AppointmentCreate = Schemas["AppointmentCreate"];
 export type AppointmentStatus = Schemas["AppointmentStatus"];
 export type AppointmentEvent = Schemas["EventRead"];
 export type Customer = Schemas["CustomerRead"];
+export type StaffAppointmentCreate = Schemas["StaffAppointmentCreate"];
+export type CustomerCreate = Schemas["CustomerCreate"];
+
+export type Payment = Schemas["PaymentRead"];
+export type PaymentStatus = Schemas["PaymentStatus"];
+export type SummaryReport = Schemas["SummaryReport"];
+export type RevenueReport = Schemas["RevenueReport"];

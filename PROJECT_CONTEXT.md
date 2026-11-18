@@ -9,7 +9,9 @@
 > no-show, cancel) and customers. Double booking is prevented by a PostgreSQL exclusion constraint,
 > verified with real concurrent transactions. **Phase 5 (engineering) complete:** idempotency keys,
 > rate limiting, Redis caching, email notifications (outbox + Celery + Mailpit) and index
-> verification with EXPLAIN ANALYZE on 584k appointments. Next: Phase 6 — see §10.
+> verification with EXPLAIN ANALYZE on 584k appointments. **Phase 6 complete:** simulated
+> payments and refunds, reports, dashboard overview/calendar, walk-in customers and staff booking.
+> Next: Phase 7 (hardening and polish) — see §10.
 
 ## Documentation map
 
@@ -343,12 +345,25 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 | 3 Business management | employees, invitations, services, assignments, working hours, breaks, exceptions; dashboard pages for these | CRUD + permission tests pass | ☑ |
 | 4 Appointments | availability engine + endpoint, booking (specific/auto), exclusion constraint, transitions, cancel, reschedule, history, customers; booking wizard + customer pages | booking + concurrency tests pass | ☑ |
 | 5 Engineering | idempotency, Redis caching + invalidation, rate limiting, Celery notifications/reminders/cleanup, index verification with EXPLAIN ANALYZE, N+1 tests | related tests pass; EXPLAIN findings documented | ☑ |
-| 6 Payments & dashboard | simulated payments/refunds, reports, dashboard overview/calendar, staff booking on behalf, customer search | tests pass; dashboard usable | ◐ |
+| 6 Payments & dashboard | simulated payments/refunds, reports, dashboard overview/calendar, staff booking on behalf, customer search | tests pass; dashboard usable | ☑ |
 | 7 Refinement | security review, performance investigation, test gaps, docs review, seed data | all checklists green | ☐ |
 
 ### Completed
 - ☑ Requirements captured (`docs/REQUIREMENTS.md`)
 - ☑ Design documentation (all `docs/*.md`)
+- ☑ **Phase 6 payments & dashboard:** simulated payments done — `tok_success`/`tok_decline`,
+  amount from the price snapshot, appointment row lock + partial unique index against double
+  charging (concurrency-tested), `402 CARD_DECLINED` with the failed attempt recorded, optional
+  idempotency key, ADMIN refunds, automatic refund on cancellation, payment history (mine /
+  business), `paid` flag on appointments; migration `0008`. Reports: summary (by status, per-employee
+  utilization from the schedule engine) and revenue (gross/refunds/net per day/week/month in the
+  business timezone). Walk-in customers and
+  staff booking on behalf (always CONFIRMED, no minimum notice, STAFF own calendar only).
+  Frontend: dashboard overview (today's agenda; for ADMIN+ next-7-days counts and per-employee
+  utilization, 30-day simulated revenue), week calendar in the business timezone, "New booking"
+  panel (find or create a walk-in customer, service, employee, slot), payments page with refunds,
+  and a clearly labelled simulated pay panel on "My appointments". Verified end to end against the
+  running stack through the dev proxy.
 - ☑ **Phase 5 engineering:** idempotency for `POST /appointments` done (record in the same
   transaction, replay, key-reuse detection, per-user scope, 24 h expiry with hourly Celery cleanup,
   frontend sends a key per booking choice; migration `0005`; incl. concurrent double-submit test);
@@ -396,27 +411,22 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 - Test suite: **221 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
-- ◐ **Phase 6 payments & dashboard:** simulated payments done — `tok_success`/`tok_decline`,
-  amount from the price snapshot, appointment row lock + partial unique index against double
-  charging (concurrency-tested), `402 CARD_DECLINED` with the failed attempt recorded, optional
-  idempotency key, ADMIN refunds, automatic refund on cancellation, payment history (mine /
-  business), `paid` flag on appointments; migration `0008`. Reports: summary (by status, per-employee
-  utilization from the schedule engine) and revenue (gross/refunds/net per day/week/month in the
-  business timezone). Walk-in customers and
-  staff booking on behalf (always CONFIRMED, no minimum notice, STAFF own calendar only).
-  Pending: dashboard overview and calendar, walk-in/staff-booking and payment UI.
 
 ### Pending
-- Phases 6–7.
+- Phase 7 (security review, frontend tests, demo seed data, README/docs polish).
 
 ### Known bugs
 - (none known)
 
+### Open issues
+- The staff "New booking" panel picks times from the public availability endpoint, which applies
+  the online minimum notice. The API accepts staff bookings inside that window (walk-ins), but the
+  UI doesn't offer those slots yet. Fix: a staff availability mode without minimum notice.
+
 ### Missing tests
 - Frontend has no automated tests yet (typecheck, lint and build only; flows verified manually
   against the API). Remaining backend scenarios are listed in
-  [docs/TESTING.md](docs/TESTING.md#3-required-scenarios-from-the-brief) (idempotency, payments,
-  notifications — later phases).
+  [docs/TESTING.md](docs/TESTING.md#3-required-scenarios-from-the-brief).
 
 ### Technical debt
 - Starlette deprecates `httpx` for its TestClient in favour of `httpx2`; the switch was deferred

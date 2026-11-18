@@ -187,3 +187,7 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
   schedule engine as availability, and `utilization` (`null` when not scheduled).
 - Revenue: per `day|week|month` bucket in the business timezone — `gross` (payments taken, incl.
   later refunded), `refunds` (by refund time), `net`; plus `total_net`. Amounts are simulated.
+
+### Phase 6 behaviour notes — frontend usage
+- Dashboard overview and calendar read `GET /businesses/{id}/appointments` in pages of 100 (capped
+  at 500 per week view, with a notice if truncated) plus the two report endpoints.

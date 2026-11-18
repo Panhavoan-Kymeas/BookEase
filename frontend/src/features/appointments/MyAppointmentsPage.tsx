@@ -13,6 +13,7 @@ import { Spinner } from "../../components/ui/Spinner";
 import { formatMoney } from "../../lib/money";
 import { formatDateTime } from "../../lib/time";
 import { SlotPicker } from "../booking/SlotPicker";
+import { PayPanel } from "./PayPanel";
 import { StatusBadge } from "./StatusBadge";
 
 const LIMIT = 10;
@@ -20,6 +21,7 @@ const LIMIT = 10;
 function AppointmentItem({ appointment }: { appointment: Appointment }) {
   const queryClient = useQueryClient();
   const [rescheduling, setRescheduling] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [slot, setSlot] = useState<Slot | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
   const cancel = useMutation({
@@ -34,6 +36,7 @@ function AppointmentItem({ appointment }: { appointment: Appointment }) {
     },
   });
   const active = appointment.status === "PENDING" || appointment.status === "CONFIRMED";
+  const payable = !appointment.paid && (active || appointment.status === "COMPLETED");
   const tz = appointment.business_timezone;
 
   return (
@@ -50,6 +53,16 @@ function AppointmentItem({ appointment }: { appointment: Appointment }) {
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge status={appointment.status} />
+          {appointment.paid && (
+            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+              Paid
+            </span>
+          )}
+          {payable && (
+            <Button variant="secondary" onClick={() => setPaying(!paying)}>
+              Pay
+            </Button>
+          )}
           {active && (
             <>
               <Button variant="secondary" onClick={() => setRescheduling(!rescheduling)}>
@@ -67,6 +80,10 @@ function AppointmentItem({ appointment }: { appointment: Appointment }) {
         </div>
       </div>
       {cancel.isError && <ErrorState error={cancel.error} />}
+      {paying && payable && <PayPanel appointment={appointment} onDone={() => setPaying(false)} />}
+      {active && appointment.paid && (
+        <p className="text-xs text-slate-500">Cancelling refunds the payment automatically.</p>
+      )}
       {rescheduling && (
         <div className="rounded-md bg-slate-50 p-3">
           <SlotPicker

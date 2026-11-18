@@ -10,6 +10,7 @@ import { LoginPage } from "./features/account/LoginPage";
 import { RegisterPage } from "./features/account/RegisterPage";
 import { CreateBusinessPage } from "./features/dashboard/CreateBusinessPage";
 import { AppointmentsPage } from "./features/dashboard/AppointmentsPage";
+import { CalendarPage } from "./features/dashboard/CalendarPage";
 import { CustomersPage } from "./features/dashboard/CustomersPage";
 import { DashboardLayout } from "./features/dashboard/DashboardLayout";
 import { EmployeeDetailPage } from "./features/dashboard/EmployeeDetailPage";
@@ -18,6 +19,7 @@ import { HolidaysPage } from "./features/dashboard/HolidaysPage";
 import { MembersPage } from "./features/dashboard/MembersPage";
 import { MyBusinessesPage } from "./features/dashboard/MyBusinessesPage";
 import { OverviewPage } from "./features/dashboard/OverviewPage";
+import { PaymentsPage } from "./features/dashboard/PaymentsPage";
 import { ServicesPage } from "./features/dashboard/ServicesPage";
 import { SettingsPage } from "./features/dashboard/SettingsPage";
 import { BusinessProfilePage } from "./features/discovery/BusinessProfilePage";
@@ -53,7 +55,9 @@ export const router = createBrowserRouter([
               { path: "settings", element: <SettingsPage /> },
               { path: "members", element: <MembersPage /> },
               { path: "appointments", element: <AppointmentsPage /> },
+              { path: "calendar", element: <CalendarPage /> },
               { path: "customers", element: <CustomersPage /> },
+              { path: "payments", element: <PaymentsPage /> },
               { path: "employees", element: <EmployeesPage /> },
               { path: "employees/:employeeId", element: <EmployeeDetailPage /> },
               { path: "services", element: <ServicesPage /> },

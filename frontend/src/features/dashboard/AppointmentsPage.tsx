@@ -4,6 +4,7 @@ import { useState } from "react";
 import { appointmentsApi } from "../../api/appointments";
 import type { Appointment, AppointmentStatus } from "../../api/types";
 import { useAuth } from "../../auth/AuthContext";
+import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { PageHeader } from "../../components/ui/PageHeader";
@@ -12,6 +13,7 @@ import { Spinner } from "../../components/ui/Spinner";
 import { addDaysISO, formatDateTime, localMidnightUTC, todayISO } from "../../lib/time";
 import { StatusBadge } from "../appointments/StatusBadge";
 import { hasRole, useDashboard } from "./BusinessContext";
+import { NewBookingCard } from "./NewBookingCard";
 import { useEmployees } from "./staffHooks";
 
 const LIMIT = 25;
@@ -90,6 +92,7 @@ export function AppointmentsPage() {
   const [employeeId, setEmployeeId] = useState("");
   const [status, setStatus] = useState<AppointmentStatus | "">("");
   const [offset, setOffset] = useState(0);
+  const [booking, setBooking] = useState(false);
   const filters = {
     date_from: localMidnightUTC(from, business.timezone),
     date_to: localMidnightUTC(addDaysISO(from, days), business.timezone),
@@ -116,7 +119,12 @@ export function AppointmentsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Appointments" subtitle={`Dates and times in ${business.timezone}.`} />
+      <PageHeader
+        title="Appointments"
+        subtitle={`Dates and times in ${business.timezone}.`}
+        actions={!booking && <Button onClick={() => setBooking(true)}>New booking</Button>}
+      />
+      {booking && <NewBookingCard onClose={() => setBooking(false)} />}
       <div className="flex flex-wrap items-end gap-2">
         <input
           type="date"
@@ -192,6 +200,7 @@ export function AppointmentsPage() {
                   </td>
                   <td>
                     <StatusBadge status={a.status} />
+                    {a.paid && <span className="ml-1 text-xs text-emerald-700">· paid</span>}
                   </td>
                   <td className="pr-3">
                     <Actions

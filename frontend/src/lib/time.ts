@@ -69,3 +69,14 @@ export function localMidnightUTC(day: string, timeZone: string): string {
   instant = naive - offsetAt(instant, timeZone); // second pass settles DST transitions
   return new Date(instant).toISOString();
 }
+
+/** Today's date (YYYY-MM-DD) in a timezone — the business's "today", not the browser's. */
+export function todayIn(timeZone: string): string {
+  return localDateKey(new Date().toISOString(), timeZone);
+}
+
+/** Monday (YYYY-MM-DD) of the week containing `day`. */
+export function mondayOf(day: string): string {
+  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay(); // 0 = Sunday
+  return addDaysISO(day, -((weekday + 6) % 7));
+}

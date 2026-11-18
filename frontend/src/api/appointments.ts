@@ -7,7 +7,9 @@ import type {
   AppointmentStatus,
   Availability,
   Customer,
+  CustomerCreate,
   Page,
+  StaffAppointmentCreate,
 } from "./types";
 
 export interface AvailabilityQuery {
@@ -55,10 +57,35 @@ export const appointmentsApi = {
     }),
   setStatus: (id: string, status: "CONFIRMED" | "COMPLETED" | "NO_SHOW") =>
     apiRequest<Appointment>(`/appointments/${id}/status`, { method: "PATCH", body: { status } }),
+  /** Staff books for a customer record (walk-in / phone); always CONFIRMED. */
+  bookOnBehalf: (businessId: string, data: StaffAppointmentCreate, idempotencyKey: string) =>
+    apiRequest<Appointment>(`/businesses/${businessId}/appointments`, {
+      method: "POST",
+      body: data,
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
   forBusiness: (businessId: string, filters: BusinessAppointmentFilters) =>
     apiRequest<Page<Appointment>>(`/businesses/${businessId}/appointments${toQuery(filters)}`),
+  /** All appointments in a range (pages of 100, capped) — for calendar/agenda views. */
+  forBusinessAll: async (
+    businessId: string,
+    filters: Omit<BusinessAppointmentFilters, "limit" | "offset">,
+    maxPages = 5,
+  ): Promise<{ items: Appointment[]; truncated: boolean }> => {
+    const items: Appointment[] = [];
+    for (let page = 0; page < maxPages; page++) {
+      const result = await apiRequest<Page<Appointment>>(
+        `/businesses/${businessId}/appointments${toQuery({ ...filters, limit: 100, offset: page * 100 })}`,
+      );
+      items.push(...result.items);
+      if (items.length >= result.total) return { items, truncated: false };
+    }
+    return { items, truncated: true };
+  },
   customers: (businessId: string, params: { q?: string; limit?: number; offset?: number }) =>
     apiRequest<Page<Customer>>(`/businesses/${businessId}/customers${toQuery(params)}`),
+  createCustomer: (businessId: string, data: CustomerCreate) =>
+    apiRequest<Customer>(`/businesses/${businessId}/customers`, { method: "POST", body: data }),
   updateCustomer: (businessId: string, id: string, data: { notes?: string | null }) =>
     apiRequest<Customer>(`/businesses/${businessId}/customers/${id}`, {
       method: "PATCH",

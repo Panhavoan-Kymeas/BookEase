@@ -14,11 +14,13 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: "", label: "Overview", minimum: "STAFF" },
+  { to: "calendar", label: "Calendar", minimum: "STAFF" },
   { to: "appointments", label: "Appointments", minimum: "STAFF" },
   { to: "customers", label: "Customers", minimum: "STAFF" },
   { to: "employees", label: "Employees & schedules", minimum: "STAFF" },
   { to: "services", label: "Services", minimum: "STAFF" },
   { to: "holidays", label: "Holidays", minimum: "STAFF" },
+  { to: "payments", label: "Payments", minimum: "ADMIN" },
   { to: "members", label: "Members", minimum: "ADMIN" },
   { to: "settings", label: "Settings", minimum: "ADMIN" },
 ];

@@ -487,6 +487,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/businesses/{business_id}/employees/{employee_id}/schedule": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Effective Schedule
+     * @description Computed per day in the business timezone: working, busy and free intervals (UTC).
+     */
+    get: operations["get_effective_schedule_api_v1_businesses__business_id__employees__employee_id__schedule_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/appointments": {
     parameters: {
       query?: never;
@@ -600,7 +620,12 @@ export interface paths {
     /** List Business Appointments */
     get: operations["list_business_appointments_api_v1_businesses__business_id__appointments_get"];
     put?: never;
-    post?: never;
+    /**
+     * Book On Behalf
+     * @description Book for a customer record of this business (walk-in / phone). Always CONFIRMED; no
+     *     minimum notice. STAFF only into their own calendar; ADMIN+ any employee or automatic.
+     */
+    post: operations["book_on_behalf_api_v1_businesses__business_id__appointments_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -617,7 +642,11 @@ export interface paths {
     /** Search */
     get: operations["search_api_v1_businesses__business_id__customers_get"];
     put?: never;
-    post?: never;
+    /**
+     * Create Customer
+     * @description Create a walk-in customer (no account).
+     */
+    post: operations["create_customer_api_v1_businesses__business_id__customers_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -651,6 +680,104 @@ export interface paths {
     };
     /** Customer History */
     get: operations["customer_history_api_v1_businesses__business_id__customers__customer_id__appointments_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My Payments */
+    get: operations["my_payments_api_v1_payments_get"];
+    put?: never;
+    /**
+     * Pay
+     * @description **Simulated** payment of an appointment's price: `tok_success` or `tok_decline`.
+     */
+    post: operations["pay_api_v1_payments_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Business Payments */
+    get: operations["business_payments_api_v1_businesses__business_id__payments_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/payments/{payment_id}/refund": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Refund
+     * @description **Simulated** refund (ADMIN+).
+     */
+    post: operations["refund_api_v1_businesses__business_id__payments__payment_id__refund_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/reports/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Summary
+     * @description Appointment counts by status and per employee with utilization (local dates, inclusive).
+     */
+    get: operations["summary_api_v1_businesses__business_id__reports_summary_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/businesses/{business_id}/reports/revenue": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Revenue
+     * @description Simulated-payment revenue per period in the business timezone: gross, refunds, net.
+     */
+    get: operations["revenue_api_v1_businesses__business_id__reports_revenue_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -813,6 +940,11 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      /**
+       * Paid
+       * @default false
+       */
+      paid: boolean;
     };
     /**
      * AppointmentStatus
@@ -1046,6 +1178,21 @@ export interface components {
      * @enum {string}
      */
     CancelledBy: "CUSTOMER" | "BUSINESS" | "SYSTEM";
+    /**
+     * CustomerCreate
+     * @description Walk-in / phone customer without an account. If they later register with the same email
+     *     and book online, their account is linked to this record.
+     */
+    CustomerCreate: {
+      /** Full Name */
+      full_name: string;
+      /** Email */
+      email?: string | null;
+      /** Phone */
+      phone?: string | null;
+      /** Notes */
+      notes?: string | null;
+    };
     /** CustomerRead */
     CustomerRead: {
       /**
@@ -1144,6 +1291,30 @@ export interface components {
     EmployeeServicesUpdate: {
       /** Service Ids */
       service_ids: string[];
+    };
+    /** EmployeeStats */
+    EmployeeStats: {
+      /**
+       * Employee Id
+       * Format: uuid
+       */
+      employee_id: string;
+      /** Name */
+      name: string;
+      /** Appointments */
+      appointments: number;
+      /** Completed */
+      completed: number;
+      /** Cancelled */
+      cancelled: number;
+      /** No Show */
+      no_show: number;
+      /** Booked Minutes */
+      booked_minutes: number;
+      /** Working Minutes */
+      working_minutes: number;
+      /** Utilization */
+      utilization: number | null;
     };
     /** EmployeeUpdate */
     EmployeeUpdate: {
@@ -1267,6 +1438,19 @@ export interface components {
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** IntervalRead */
+    IntervalRead: {
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /**
+       * End At
+       * Format: date-time
+       */
+      end_at: string;
     };
     /** InvitationAccept */
     InvitationAccept: {
@@ -1456,6 +1640,17 @@ export interface components {
       /** Offset */
       offset: number;
     };
+    /** Page[PaymentRead] */
+    Page_PaymentRead_: {
+      /** Items */
+      items: components["schemas"]["PaymentRead"][];
+      /** Total */
+      total: number;
+      /** Limit */
+      limit: number;
+      /** Offset */
+      offset: number;
+    };
     /** PasswordChange */
     PasswordChange: {
       /** Current Password */
@@ -1463,6 +1658,60 @@ export interface components {
       /** New Password */
       new_password: string;
     };
+    /** PaymentCreate */
+    PaymentCreate: {
+      /**
+       * Appointment Id
+       * Format: uuid
+       */
+      appointment_id: string;
+      /**
+       * Card Token
+       * @description Simulated: `tok_success` or `tok_decline`.
+       */
+      card_token: string;
+    };
+    /** PaymentRead */
+    PaymentRead: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Business Id
+       * Format: uuid
+       */
+      business_id: string;
+      /**
+       * Appointment Id
+       * Format: uuid
+       */
+      appointment_id: string;
+      /** Amount */
+      amount: string;
+      /** Currency */
+      currency: string;
+      status: components["schemas"]["PaymentStatus"];
+      /** Method */
+      method: string;
+      /** Failure Reason */
+      failure_reason: string | null;
+      /** Provider Reference */
+      provider_reference: string;
+      /** Refunded At */
+      refunded_at: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+    };
+    /**
+     * PaymentStatus
+     * @enum {string}
+     */
+    PaymentStatus: "SUCCEEDED" | "FAILED" | "REFUNDED";
     /** ReadinessResponse */
     ReadinessResponse: {
       /**
@@ -1498,6 +1747,57 @@ export interface components {
       start_at: string;
       /** Employee Id */
       employee_id?: string | null;
+    };
+    /** RevenuePeriod */
+    RevenuePeriod: {
+      /**
+       * Period Start
+       * Format: date
+       */
+      period_start: string;
+      /** Gross */
+      gross: string;
+      /** Refunds */
+      refunds: string;
+      /** Net */
+      net: string;
+    };
+    /** RevenueReport */
+    RevenueReport: {
+      /**
+       * Date From
+       * Format: date
+       */
+      date_from: string;
+      /**
+       * Date To
+       * Format: date
+       */
+      date_to: string;
+      /** Timezone */
+      timezone: string;
+      /** Currency */
+      currency: string;
+      /** Group By */
+      group_by: string;
+      /** Periods */
+      periods: components["schemas"]["RevenuePeriod"][];
+      /** Total Net */
+      total_net: string;
+    };
+    /** ScheduleDay */
+    ScheduleDay: {
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
+      /** Working */
+      working: components["schemas"]["IntervalRead"][];
+      /** Busy */
+      busy: components["schemas"]["IntervalRead"][];
+      /** Free */
+      free: components["schemas"]["IntervalRead"][];
     };
     /** ServiceCreate */
     ServiceCreate: {
@@ -1605,6 +1905,31 @@ export interface components {
       /** Employee Ids */
       employee_ids: string[];
     };
+    /**
+     * StaffAppointmentCreate
+     * @description Booking made by a business member for one of the business's customer records.
+     */
+    StaffAppointmentCreate: {
+      /**
+       * Customer Id
+       * Format: uuid
+       */
+      customer_id: string;
+      /**
+       * Service Id
+       * Format: uuid
+       */
+      service_id: string;
+      /**
+       * Start At
+       * Format: date-time
+       */
+      start_at: string;
+      /** Employee Id */
+      employee_id?: string | null;
+      /** Customer Note */
+      customer_note?: string | null;
+    };
     /** StatusUpdate */
     StatusUpdate: {
       /**
@@ -1612,6 +1937,29 @@ export interface components {
        * @enum {string}
        */
       status: "CONFIRMED" | "COMPLETED" | "NO_SHOW";
+    };
+    /** SummaryReport */
+    SummaryReport: {
+      /**
+       * Date From
+       * Format: date
+       */
+      date_from: string;
+      /**
+       * Date To
+       * Format: date
+       */
+      date_to: string;
+      /** Timezone */
+      timezone: string;
+      /** Total */
+      total: number;
+      /** By Status */
+      by_status: {
+        [key: string]: number;
+      };
+      /** By Employee */
+      by_employee: components["schemas"]["EmployeeStats"][];
     };
     /** TokenResponse */
     TokenResponse: {
@@ -2851,6 +3199,41 @@ export interface operations {
       };
     };
   };
+  get_effective_schedule_api_v1_businesses__business_id__employees__employee_id__schedule_get: {
+    parameters: {
+      query: {
+        date_from: string;
+        date_to: string;
+      };
+      header?: never;
+      path: {
+        employee_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScheduleDay"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   list_mine_api_v1_appointments_get: {
     parameters: {
       query?: {
@@ -3132,6 +3515,43 @@ export interface operations {
       };
     };
   };
+  book_on_behalf_api_v1_businesses__business_id__appointments_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: string | null;
+      };
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffAppointmentCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AppointmentRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   search_api_v1_businesses__business_id__customers_get: {
     parameters: {
       query?: {
@@ -3156,6 +3576,41 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Page_CustomerRead_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  create_customer_api_v1_businesses__business_id__customers_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CustomerCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CustomerRead"];
         };
       };
       /** @description Validation Error */
@@ -3261,6 +3716,222 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Page_AppointmentRead_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  my_payments_api_v1_payments_get: {
+    parameters: {
+      query?: {
+        /** @description Page size */
+        limit?: number;
+        /** @description Number of items to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_PaymentRead_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  pay_api_v1_payments_post: {
+    parameters: {
+      query?: never;
+      header?: {
+        "Idempotency-Key"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PaymentCreate"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentRead"];
+        };
+      };
+      /** @description Card declined (the failed attempt is recorded) */
+      402: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  business_payments_api_v1_businesses__business_id__payments_get: {
+    parameters: {
+      query?: {
+        date_from?: string | null;
+        date_to?: string | null;
+        status?: components["schemas"]["PaymentStatus"] | null;
+        /** @description Page size */
+        limit?: number;
+        /** @description Number of items to skip */
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_PaymentRead_"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  refund_api_v1_businesses__business_id__payments__payment_id__refund_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payment_id: string;
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentRead"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  summary_api_v1_businesses__business_id__reports_summary_get: {
+    parameters: {
+      query: {
+        date_from: string;
+        date_to: string;
+      };
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SummaryReport"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  revenue_api_v1_businesses__business_id__reports_revenue_get: {
+    parameters: {
+      query: {
+        date_from: string;
+        date_to: string;
+        group_by?: "day" | "week" | "month";
+      };
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RevenueReport"];
         };
       };
       /** @description Validation Error */
