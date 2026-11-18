@@ -7,9 +7,9 @@
 > pick a service, employee (or "any") and a free slot, and book; they can view, cancel and
 > reschedule their appointments. Businesses see and manage appointments (confirm, complete,
 > no-show, cancel) and customers. Double booking is prevented by a PostgreSQL exclusion constraint,
-> verified with real concurrent transactions. Phase 5 is nearly done: idempotency keys, rate limiting,
-> caching and email notifications (outbox + Celery + Mailpit) work; only the EXPLAIN ANALYZE index
-> verification remains — see the status table (§10).
+> verified with real concurrent transactions. **Phase 5 (engineering) complete:** idempotency keys,
+> rate limiting, Redis caching, email notifications (outbox + Celery + Mailpit) and index
+> verification with EXPLAIN ANALYZE on 584k appointments. Next: Phase 6 — see §10.
 
 ## Documentation map
 
@@ -342,13 +342,27 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 | 2 Auth & tenancy | users, register/login/refresh/logout, profile; businesses, memberships, RBAC deps, tenant isolation; public business discovery; frontend auth + business creation | auth & tenancy tests in TESTING.md pass | ☑ |
 | 3 Business management | employees, invitations, services, assignments, working hours, breaks, exceptions; dashboard pages for these | CRUD + permission tests pass | ☑ |
 | 4 Appointments | availability engine + endpoint, booking (specific/auto), exclusion constraint, transitions, cancel, reschedule, history, customers; booking wizard + customer pages | booking + concurrency tests pass | ☑ |
-| 5 Engineering | idempotency, Redis caching + invalidation, rate limiting, Celery notifications/reminders/cleanup, index verification with EXPLAIN ANALYZE, N+1 tests | related tests pass; EXPLAIN findings documented | ◐ |
+| 5 Engineering | idempotency, Redis caching + invalidation, rate limiting, Celery notifications/reminders/cleanup, index verification with EXPLAIN ANALYZE, N+1 tests | related tests pass; EXPLAIN findings documented | ☑ |
 | 6 Payments & dashboard | simulated payments/refunds, reports, dashboard overview/calendar, staff booking on behalf, customer search | tests pass; dashboard usable | ☐ |
 | 7 Refinement | security review, performance investigation, test gaps, docs review, seed data | all checklists green | ☐ |
 
 ### Completed
 - ☑ Requirements captured (`docs/REQUIREMENTS.md`)
 - ☑ Design documentation (all `docs/*.md`)
+- ☑ **Phase 5 engineering:** idempotency for `POST /appointments` done (record in the same
+  transaction, replay, key-reuse detection, per-user scope, 24 h expiry with hourly Celery cleanup,
+  frontend sends a key per booking choice; migration `0005`; incl. concurrent double-submit test);
+  Redis fixed-window rate limiting on login/register/availability/booking (fails open, trusted-proxy
+  aware); Redis cache for public availability with per-business version invalidated after commit.
+  Public profile and services are cached under the same version. Computed effective-schedule
+  endpoint (working/busy/free per day) for staff. Notifications: transactional outbox
+  (`notifications`, migration `0006`) for booking/confirmation/cancellation/reschedule/reminder/
+  invitation emails, after-commit enqueue, `SKIP LOCKED` delivery, backoff retries via the
+  per-minute sweeper, reminders, stale-PENDING expiry, refresh-token and idempotency cleanup jobs;
+  verified end to end with the worker and Mailpit.
+  Index verification: `backend/scripts/explain_indexes.sql` on 584k appointments — busy-interval
+  query rewritten to use the GiST exclusion index for the time range (11.5 → 0.4 ms), customer
+  search index added (migration `0007`), plan regression tests.
 - ☑ **Phase 4 appointments:** pure timezone/DST-aware availability engine + public endpoint;
   booking for a specific employee or automatic assignment (load-balanced, SAVEPOINT retry);
   exclusion constraint `appointments_no_overlap`; status transitions; cancellation (customer notice
@@ -379,23 +393,13 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **198 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **200 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
-- ◐ **Phase 5 engineering:** idempotency for `POST /appointments` done (record in the same
-  transaction, replay, key-reuse detection, per-user scope, 24 h expiry with hourly Celery cleanup,
-  frontend sends a key per booking choice; migration `0005`; incl. concurrent double-submit test);
-  Redis fixed-window rate limiting on login/register/availability/booking (fails open, trusted-proxy
-  aware); Redis cache for public availability with per-business version invalidated after commit.
-  Public profile and services are cached under the same version. Computed effective-schedule
-  endpoint (working/busy/free per day) for staff. Notifications: transactional outbox
-  (`notifications`, migration `0006`) for booking/confirmation/cancellation/reschedule/reminder/
-  invitation emails, after-commit enqueue, `SKIP LOCKED` delivery, backoff retries via the
-  per-minute sweeper, reminders, stale-PENDING expiry, refresh-token and idempotency cleanup jobs;
-  verified end to end with the worker and Mailpit. Pending: EXPLAIN ANALYZE index verification.
+- (none)
 
 ### Pending
-- Rest of Phase 5, Phases 6–7.
+- Phases 6–7.
 
 ### Known bugs
 - (none known)

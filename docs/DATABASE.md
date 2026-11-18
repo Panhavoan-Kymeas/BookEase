@@ -205,7 +205,7 @@ each business owns its own customer data (notes, history), which is the isolatio
 | created_at, updated_at | timestamptz | |
 
 Constraints: `UNIQUE(id, business_id)`; partial `UNIQUE(business_id, user_id) WHERE user_id IS NOT NULL`; partial `UNIQUE(business_id, email) WHERE email IS NOT NULL`. Index `(user_id)` — "my appointments" for a logged-in customer across businesses.
-Customer search index (e.g. `pg_trgm` GIN on name/email) is **deferred to Phase 6** and will only be added if `EXPLAIN ANALYZE` on realistic data shows a need.
+Index `(business_id, full_name)` (migration `0007`) serves listing/searching a business's customers ordered by name — added after `EXPLAIN ANALYZE` (§Index verification). A trigram (`pg_trgm`) index for `ILIKE '%q%'` is **not** added: the scan is already bounded to one business's customers.
 
 ### appointments  [✔ 0004]
 | Column | Type | Notes |
@@ -258,7 +258,7 @@ ALTER TABLE appointments ADD CONSTRAINT appointments_no_overlap
 - The GiST index backing the constraint also accelerates "busy intervals of employee X within a time
   window" queries used by availability calculation.
 
-#### Indexes (created in `0004`; each to be confirmed with `EXPLAIN ANALYZE` in Phase 5)
+#### Indexes (created in `0004`; all confirmed in use — see §Index verification)
 | Index | Serves |
 |---|---|
 | GiST `(employee_id, tstzrange(start_at, blocked_until))` partial | overlap constraint; employee busy-interval lookups |
@@ -342,6 +342,44 @@ Index: partial `(scheduled_for) WHERE status = 'PENDING'` — the sweeper's quer
 | expires_at | timestamptz | `created_at + 24h` |
 
 Constraints: `UNIQUE(user_id, scope, key)`. Index `(expires_at)` for the cleanup job.
+
+## Index verification (Phase 5)
+
+Method: [`backend/scripts/explain_indexes.sql`](../backend/scripts/explain_indexes.sql) seeds, inside a
+transaction that is rolled back, 50 businesses × 8 employees, 10 000 customers with accounts,
+**584 000 appointments** (4 per employee per day over a year, realistic status mix) and 292 000
+notifications; runs `ANALYZE`; then `EXPLAIN (ANALYZE, BUFFERS)` on the queries the application
+issues. Run it with
+`docker compose exec -T db psql -U bookease bookease -f - < backend/scripts/explain_indexes.sql`.
+
+| # | Query (where in code) | Plan | Time |
+|---|---|---|---|
+| Q1 | dashboard list, one business, one week, page + count (`list_business_appointments`) | Index Scan / Index Only Scan `ix_appointments_business_id_start_at` | 0.8 / 0.6 ms |
+| Q2 | customer history (`/customers/{id}/appointments`) | BitmapAnd of `ix_appointments_customer_id_start_at` and the business index | 2.4 ms |
+| Q3 | my upcoming appointments, join via `customers.user_id` | `ix_customers_user_id` → `ix_appointments_customer_id_start_at` | 0.7 ms |
+| Q4 | availability busy intervals (`load_busy`), 8 employees, 9-day window | **before:** GiST used for `employee_id` only, range checked as a filter (376 rows/employee) | **11.5 ms** |
+| Q4b | same, rewritten with the constraint's own expression `tstzrange(start_at, blocked_until, '[)') && tstzrange(…)` | GiST `appointments_no_overlap` with the range in the *Index Cond* (32 rows/employee) | **0.4 ms** |
+| Q5 | auto-assign load balancing, active per employee on one day | `ix_appointments_employee_id_start_at` | 2.2 ms |
+| Q6 | reminders, active in next 24 h, all businesses | partial `ix_appointments_active_start_at` | 3.7 ms (1 601 rows) |
+| Q7 | stale PENDING expiry, `FOR UPDATE SKIP LOCKED` | partial `ix_appointments_active_start_at` | 0.03 ms |
+| Q8 | notification sweeper | partial `ix_notifications_pending_scheduled_for` (292k rows, only PENDING indexed) | 0.3 ms |
+| Q9 | customer search within a business | **before:** Seq Scan over all customers | 0.9 ms (grows with *all* customers) |
+| Q9b | same with `(business_id, full_name)` | Bitmap Index Scan on the new index | 0.4 ms |
+| Q10 | staff "my appointments" by employee, ordered | `ix_appointments_employee_id_start_at` | 0.5 ms |
+
+Findings and actions:
+1. **Busy-interval query rewritten (Q4 → Q4b, ~28× faster).** A GiST index can only answer the
+   time range if the query uses the *same expression* as the index. The original
+   `start_at < end AND blocked_until > start` is logically equivalent but only `employee_id` was an
+   index condition, so the cost grew with how far ahead an employee is booked. The `'[)'` bound
+   must be a literal (a bind parameter would not match the index expression). Guarded by
+   `test_query_plans.py`.
+2. **Added `ix_customers_business_id_full_name`** (migration `0007`): without it customer search
+   scans every business's customers.
+3. Every appointment index is used by at least one query (no unused indexes). No standalone
+   `status` index is needed: the partial indexes cover the status-driven jobs.
+4. Q2 combines two indexes (2.4 ms); the business filter is redundant once the customer is known to
+   belong to the business, but it is kept as a defence-in-depth tenancy guard — acceptable.
 
 ## 3. Migrations
 

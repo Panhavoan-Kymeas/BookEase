@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, literal_column, or_, select
 from sqlalchemy.orm import Session
 
 from app.core import cache, clock
@@ -51,22 +51,35 @@ def eligible_employee_ids(
     return list(db.scalars(stmt))
 
 
+def busy_intervals_stmt(employee_ids: list[uuid.UUID], start: datetime, end: datetime):  # type: ignore[no-untyped-def]
+    """Active appointments overlapping [start, end).
+
+    Written with the same expression as the `appointments_no_overlap` exclusion constraint
+    (`tstzrange(start_at, blocked_until, '[)') && ...`) so its GiST index serves both the employee
+    and the time range (EXPLAIN on 584k rows: 11.5 ms -> 0.4 ms; see docs/DATABASE.md).
+    The '[)' bound must be a SQL literal, not a bind parameter, or the expression no longer
+    matches the index.
+    """
+    from app.modules.appointments.models import ACTIVE_STATUSES, Appointment
+
+    bounds = literal_column("'[)'")
+    return select(Appointment.employee_id, Appointment.start_at, Appointment.blocked_until).where(
+        Appointment.employee_id.in_(employee_ids),
+        Appointment.status.in_(ACTIVE_STATUSES),
+        func.tstzrange(Appointment.start_at, Appointment.blocked_until, bounds).op("&&")(
+            func.tstzrange(start, end, bounds)
+        ),
+    )
+
+
 def load_busy(
     db: Session, employee_ids: list[uuid.UUID], start: datetime, end: datetime
 ) -> dict[uuid.UUID, list[Interval]]:
     """[start_at, blocked_until) of active appointments overlapping the window — one query."""
-    from app.modules.appointments.models import ACTIVE_STATUSES, Appointment
-
     busy: dict[uuid.UUID, list[Interval]] = {}
-    rows = db.execute(
-        select(Appointment.employee_id, Appointment.start_at, Appointment.blocked_until).where(
-            Appointment.employee_id.in_(employee_ids),
-            Appointment.status.in_(ACTIVE_STATUSES),
-            Appointment.start_at < end,
-            Appointment.blocked_until > start,
-        )
-    )
-    for employee_id, start_at, blocked_until in rows:
+    for employee_id, start_at, blocked_until in db.execute(
+        busy_intervals_stmt(employee_ids, start, end)
+    ):
         busy.setdefault(employee_id, []).append((start_at, blocked_until))
     return busy
 

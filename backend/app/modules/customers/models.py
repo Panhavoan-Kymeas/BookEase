@@ -19,6 +19,8 @@ class Customer(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             unique=True,
             postgresql_where=text("user_id IS NOT NULL"),
         ),
+        # Customer search/listing within a business, ordered by name (EXPLAIN: docs/DATABASE.md).
+        Index("ix_customers_business_id_full_name", "business_id", "full_name"),
         Index(
             "uq_customers_business_id_email",
             "business_id",

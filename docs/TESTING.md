@@ -110,6 +110,9 @@ PostgreSQL-specific and are exactly what must be tested.
   dedupe, delivery once, backoff then FAILED with sanitized error, sweeper grace, invitation token
   scrubbed after sending, idempotent reminders incl. after reschedule, stale-PENDING expiry,
   `SKIP LOCKED` with two real connections); refresh-token cleanup keeps revoked-unexpired rows.
+- **Query plans** (`test_query_plans.py`): with sequential scans disabled, the busy-interval query
+  must use the GiST exclusion index with the range in the index condition, and customer search the
+  `(business_id, full_name)` index — regression guards for the EXPLAIN ANALYZE findings.
 - Tests set `NOTIFICATIONS_DISPATCH_ENABLED=false` and call `deliver()` with a fake sender; the
   real worker → Mailpit path was verified manually.
 
