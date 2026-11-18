@@ -415,7 +415,8 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 - ◐ **Phase 7 refinement:** staff availability without minimum notice
   (`GET /businesses/{id}/availability`, used by "New booking") done. Security review done
   ([docs/SECURITY.md](docs/SECURITY.md)): security headers, 1 MB body limit, docs hidden and HSTS
-  in production, exact CORS lists, three unbounded inputs fixed; `test_security.py`.
+  in production, exact CORS lists, three unbounded inputs fixed; `test_security.py`. Demo seed data
+  (`backend/scripts/seed_demo.py`, `--reset`, refuses production) done.
 
 ### Pending
 - Phase 7 (security review, frontend tests, demo seed data, README/docs polish).

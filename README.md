@@ -58,6 +58,13 @@ docker compose up --build   # db, redis, api, worker, beat, frontend, mailpit
 | API docs (OpenAPI) | http://localhost:8001/docs |
 | Emails (Mailpit) | http://localhost:8025 |
 
+Load demo data (two businesses, staff, schedules, ~400 appointments, payments); it prints the
+demo logins, e.g. `owner@demo.example.com` / `demo-password-123`:
+
+```bash
+docker compose exec api python -m scripts.seed_demo          # add --reset to recreate
+```
+
 Run the backend tests:
 
 ```bash

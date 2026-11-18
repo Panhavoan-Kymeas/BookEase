@@ -96,6 +96,14 @@ uv run uvicorn app.main:app --reload --port 8001
 cd frontend && pnpm install && pnpm dev    # proxies /api to http://localhost:8001
 ```
 
+### Demo data
+`docker compose exec api python -m scripts.seed_demo` creates two businesses (hair studio with
+auto-confirm, clinic without), staff with weekly hours and lunch breaks, walk-in customers, a
+public holiday, and appointments from 3 weeks ago to 2 weeks ahead with payments. It is
+deterministic, only touches `@demo.example.com` users and `demo-*` businesses, skips if present
+(`--reset` recreates) and refuses to run in production. Password for all demo logins:
+`demo-password-123`.
+
 ## 4. Quality checks
 ```bash
 docker compose run --rm api pytest                      # backend tests (see TESTING.md)
