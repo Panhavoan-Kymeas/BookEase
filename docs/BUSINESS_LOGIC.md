@@ -52,8 +52,8 @@ the remaining rows are implemented with their features.
 - **Accept invitation** (authenticated user whose email matches): one transaction — mark accepted,
   create `business_members` row, link or create the `employees` row with `user_id`.
 - **Deactivate**: `is_active = false`. Existing future appointments are **not** cancelled
-  automatically. *(Planned for Phase 4: report the number of future appointments so the business
-  can reassign or cancel them.)*
+  automatically; the deactivation response includes `active_future_appointments` (PENDING/CONFIRMED
+  starting in the future) and the dashboard warns so the business can reassign or cancel them.
 - **Assign services**: `PUT .../employees/{id}/services` replaces the assignment set atomically
   (employee row locked); unknown or foreign service ids → `422 UNKNOWN_SERVICES`, and composite
   FKs guarantee at the database level that both sides belong to the same business (tested).

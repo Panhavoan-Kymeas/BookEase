@@ -96,7 +96,7 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
 | POST / GET | `/businesses/{business_id}/employees` | A / S | add / list (incl. inactive) | ✔ 3 |
-| GET / PATCH | `/businesses/{business_id}/employees/{employee_id}` | S / A | view / update, deactivate via `is_active` | ✔ 3 |
+| GET / PATCH | `/businesses/{business_id}/employees/{employee_id}` | S / A | view / update, deactivate via `is_active` (response then includes `active_future_appointments`) | ✔ 3 |
 | PUT | `/businesses/{business_id}/employees/{employee_id}/services` | A | replace service assignments | ✔ 3 |
 | POST / GET | `/businesses/{business_id}/services` | A / S | create / list | ✔ 3 |
 | GET / PATCH | `/businesses/{business_id}/services/{service_id}` | S / A | view / update | ✔ 3 |

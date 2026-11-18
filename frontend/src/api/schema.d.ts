@@ -1137,6 +1137,8 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      /** Active Future Appointments */
+      active_future_appointments?: number | null;
     };
     /** EmployeeServicesUpdate */
     EmployeeServicesUpdate: {
@@ -2888,7 +2890,10 @@ export interface operations {
   book_api_v1_appointments_post: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /** @description Unique per booking attempt (e.g. a UUID); retries reuse it. */
+        "Idempotency-Key": string;
+      };
       path?: never;
       cookie?: never;
     };

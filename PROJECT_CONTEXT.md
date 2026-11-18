@@ -378,7 +378,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **184 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **185 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
 - ◐ **Phase 5 engineering:** idempotency for `POST /appointments` done (record in the same
@@ -392,7 +392,6 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 ### Pending
 - Rest of Phase 5, Phases 6–7.
 - Invitation emails (Phase 5) — for now the inviter shares the one-time accept link shown in the UI.
-- Deactivating an employee does not yet report their future appointments.
 - Computed effective-schedule endpoint `GET .../employees/{id}/schedule`.
 
 ### Known bugs

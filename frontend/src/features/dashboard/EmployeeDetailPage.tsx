@@ -53,6 +53,12 @@ function DetailsCard({ businessId, employee }: { businessId: string; employee: E
         </div>
       </div>
       {update.isError && <ErrorState error={update.error} />}
+      {update.data?.active_future_appointments ? (
+        <p className="mt-2 rounded-md bg-amber-50 p-2 text-sm text-amber-900">
+          Deactivated. {update.data.active_future_appointments} upcoming appointment(s) are still
+          assigned to this employee — reassign or cancel them under Appointments.
+        </p>
+      ) : null}
       <div className="mt-4 flex gap-2">
         <Button
           disabled={update.isPending}
@@ -163,7 +169,7 @@ export function EmployeeDetailPage() {
       />
       {isAdmin && (
         <DetailsCard
-          key={employee.dataUpdatedAt}
+          key={employee.data.id}
           businessId={business.id}
           employee={employee.data}
         />

@@ -46,6 +46,9 @@ class EmployeeRead(BaseModel):
     is_active: bool
     service_ids: list[uuid.UUID]
     created_at: datetime
+    # Only set in the response to a deactivation: active (PENDING/CONFIRMED) appointments that still
+    # start in the future and need to be reassigned or cancelled by the business.
+    active_future_appointments: int | None = None
 
 
 class EmployeePublic(BaseModel):

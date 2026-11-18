@@ -385,3 +385,20 @@ def test_idempotency_key_header_is_required(client: TestClient, shop: dict):
         "/api/v1/appointments", json=body, headers=auth_headers(shop["customer"])
     )
     assert response.status_code == 422
+
+
+def test_deactivation_reports_future_active_appointments(client: TestClient, shop: dict):
+    book(client, shop, at(10), shop["anna"])
+    cancelled = book(client, shop, at(14), shop["anna"]).json()
+    client.patch(
+        f"/api/v1/appointments/{cancelled['id']}/cancel",
+        json={},
+        headers=auth_headers(shop["customer"]),
+    )
+    response = client.patch(
+        f"/api/v1/businesses/{shop['business'].id}/employees/{shop['anna'].id}",
+        json={"is_active": False},
+        headers=auth_headers(shop["admin"]),
+    )
+    assert response.status_code == 200
+    assert response.json()["active_future_appointments"] == 1

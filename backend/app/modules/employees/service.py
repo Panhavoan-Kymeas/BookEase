@@ -4,10 +4,10 @@ import logging
 import uuid
 from collections import defaultdict
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from app.core import cache
+from app.core import cache, clock
 from app.core.errors import BusinessRuleError, NotFoundError
 from app.modules.businesses.models import BusinessMember
 from app.modules.employees.models import Employee, EmployeeService
@@ -110,9 +110,22 @@ def update_employee(
         setattr(employee, field, value)
     cache.invalidate_availability(db, business_id)
     db.commit()
+    result = to_read(employee, service_ids_by_employee(db, [employee.id]).get(employee.id, []))
     if data.is_active is False:
-        logger.info("employee.deactivated", extra={"employee_id": str(employee_id)})
-    return to_read(employee, service_ids_by_employee(db, [employee.id]).get(employee.id, []))
+        from app.modules.appointments.models import ACTIVE_STATUSES, Appointment
+
+        result.active_future_appointments = db.scalar(
+            select(func.count()).where(
+                Appointment.employee_id == employee.id,
+                Appointment.status.in_(ACTIVE_STATUSES),
+                Appointment.start_at >= clock.now(),
+            )
+        )
+        logger.info(
+            "employee.deactivated",
+            extra={"employee_id": str(employee_id), "future": result.active_future_appointments},
+        )
+    return result
 
 
 def set_employee_services(
