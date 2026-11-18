@@ -30,3 +30,6 @@ dist/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# pnpm content-addressable store (created when pnpm runs inside the container)
+.pnpm-store/
