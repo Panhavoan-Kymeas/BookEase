@@ -32,6 +32,7 @@ from app.modules.appointments.models import (
     CancelledBy,
     EventType,
 )
+from app.modules.appointments.notifications import load_with_refs, notify
 from app.modules.appointments.schemas import AppointmentCreate, AppointmentRead, NamedRef
 from app.modules.availability import engine
 from app.modules.availability.service import (
@@ -47,6 +48,7 @@ from app.modules.customers.models import Customer
 from app.modules.employees.models import Employee
 from app.modules.idempotency import service as idempotency
 from app.modules.idempotency.models import IdempotencyRecord
+from app.modules.notifications.models import NotificationType
 from app.modules.service_catalog.models import Service
 from app.modules.users.models import User
 
@@ -400,6 +402,12 @@ def book(
         result = reload(db, appointment.id)
         if record is not None:
             idempotency.complete(record, 201, result.model_dump(mode="json"), appointment.id)
+        notify(
+            db,
+            load_with_refs(db, appointment.id),
+            NotificationType.BOOKING_CONFIRMATION,
+            f"booking:{appointment.id}",
+        )
         cache.invalidate_availability(db, business.id)
         db.commit()  # appointment, event and consumed key become visible atomically
         log.info("appointment.created", extra={"appointment_id": str(appointment.id)})
@@ -452,6 +460,13 @@ def update_status(
     previous = appointment.status
     appointment.status = target
     _event(db, appointment, EVENT_FOR_STATUS[target], user, previous.value)
+    if target is S.CONFIRMED:
+        notify(
+            db,
+            load_with_refs(db, appointment.id),
+            NotificationType.BOOKING_CONFIRMATION,
+            f"confirmed:{appointment.id}",
+        )
     cache.invalidate_availability(db, appointment.business_id)
     db.commit()
     return reload(db, appointment.id)
@@ -475,6 +490,13 @@ def cancel(
     )
     appointment.cancellation_reason = reason
     _event(db, appointment, EventType.CANCELLED, user, previous.value, {"reason": reason})
+    notify(
+        db,
+        load_with_refs(db, appointment.id),
+        NotificationType.CANCELLATION,
+        f"cancelled:{appointment.id}",
+        reason=reason,
+    )
     cache.invalidate_availability(db, appointment.business_id)
     db.commit()
     log.info("appointment.cancelled", extra={"appointment_id": str(appointment.id)})
@@ -535,6 +557,78 @@ def reschedule(
             "new": {"start_at": new_start.isoformat(), "employee_id": str(target_employee)},
         },
     )
+    notify(
+        db,
+        load_with_refs(db, appointment.id),
+        NotificationType.RESCHEDULE,
+        f"rescheduled:{appointment.id}:{uuid.uuid4().hex}",  # one per committed change,
+    )
     cache.invalidate_availability(db, appointment.business_id)
     db.commit()
     return reload(db, appointment.id)
+
+
+# --- Scheduled processing (Celery beat) -------------------------------------------------------
+
+
+def expire_stale_pending(db: Session, batch: int = 200) -> int:
+    """Cancel PENDING appointments whose start passed without confirmation (BUSINESS_LOGIC §13).
+
+    Idempotent through its WHERE clause; SKIP LOCKED lets concurrent runs split the work and never
+    blocks on a row a user is changing right now.
+    """
+    stale = list(
+        db.scalars(
+            select(Appointment)
+            .where(Appointment.status == S.PENDING, Appointment.start_at <= clock.now())
+            .order_by(Appointment.start_at)
+            .limit(batch)
+            .with_for_update(skip_locked=True)
+        )
+    )
+    for appointment in stale:
+        appointment.status = S.CANCELLED
+        appointment.cancelled_at = clock.now()
+        appointment.cancelled_by = CancelledBy.SYSTEM
+        appointment.cancellation_reason = "not_confirmed"
+        _event(
+            db, appointment, EventType.CANCELLED, None, S.PENDING.value, {"reason": "not_confirmed"}
+        )
+        notify(
+            db,
+            load_with_refs(db, appointment.id),
+            NotificationType.CANCELLATION,
+            f"cancelled:{appointment.id}",
+            reason="The business did not confirm the appointment in time.",
+        )
+        cache.invalidate_availability(db, appointment.business_id)
+    db.commit()
+    if stale:
+        log.info("appointments.expired_pending", extra={"count": len(stale)})
+    return len(stale)
+
+
+REMINDER_WINDOW = timedelta(hours=24)
+
+
+def queue_reminders(db: Session) -> int:
+    """Insert REMINDER notifications for active appointments starting within 24 h.
+
+    `dedupe_key = reminder:{id}:{start_at}` + ON CONFLICT DO NOTHING: running twice never creates
+    two reminders, and a rescheduled appointment gets a fresh one for its new time.
+    """
+    now = clock.now()
+    upcoming = db.scalars(
+        _with_refs(select(Appointment)).where(
+            Appointment.status.in_(ACTIVE_STATUSES),
+            Appointment.start_at > now,
+            Appointment.start_at <= now + REMINDER_WINDOW,
+        )
+    ).unique()
+    created = 0
+    for appointment in upcoming:
+        key = f"reminder:{appointment.id}:{appointment.start_at.isoformat()}"
+        if notify(db, appointment, NotificationType.REMINDER, key) is not None:
+            created += 1
+    db.commit()
+    return created

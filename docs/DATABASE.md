@@ -305,7 +305,7 @@ fixed per transaction) so several events written in one transaction keep their o
 Constraints: partial `UNIQUE(appointment_id) WHERE status = 'SUCCEEDED'` — an appointment can never be
 charged twice, even under concurrent requests. Indexes: `(appointment_id)`, `(business_id, created_at)` — payment history and revenue reports.
 
-### notifications  [Phase 5]
+### notifications  [✔ 0006]
 Outbox-style table: the row is written in the same transaction as the business change, then delivered by Celery.
 
 | Column | Type | Notes |

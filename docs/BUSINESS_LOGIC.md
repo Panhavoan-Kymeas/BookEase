@@ -184,26 +184,34 @@ so references (payments, notifications) remain valid.
 - Refund (ADMIN+): lock payment row, `SUCCEEDED → REFUNDED`, event; anything else → `409`.
 - Failed payments are recorded (history) and do not change appointment status.
 
-## 12. Notifications
+## 12. Notifications — *Implemented* (`app/modules/notifications/`, `appointments/notifications.py`; tests `test_notifications.py`)
 1. Business operations insert a `notifications` row (status `PENDING`, unique `dedupe_key`) **in the
    same transaction** as the change — the notification exists iff the change committed.
 2. After commit, `send_notification.delay(notification_id)` is enqueued.
 3. The task claims the row with `SELECT ... FOR UPDATE SKIP LOCKED WHERE status='PENDING'`; if no row
    is returned it was already sent or is being processed → exit (duplicate execution is harmless).
 4. Send via the configured email backend; on success `SENT`, `sent_at`.
-5. On error: `attempts += 1`, `last_error` (sanitized); Celery retry with exponential backoff;
-   after `max_attempts` → `FAILED` (visible for inspection, can be re-queued manually).
-6. A periodic **sweeper** re-enqueues `PENDING` rows older than a minute (covers a crash between
+5. On error: `attempts += 1`, `last_error` (sanitized: exception class + message);
+   **`scheduled_for` moves forward with exponential backoff** (1, 2, 4, 8 min) and the sweeper
+   retries it — retry state lives in the row, not in a Celery countdown that a lost message would
+   forget. After 5 attempts → `FAILED` (visible for inspection, can be re-queued manually).
+6. A periodic **sweeper** (every minute) re-enqueues due `PENDING` rows created more than a minute ago (covers a crash between
    commit and enqueue, or a lost broker message).
 7. **Reminders:** a periodic task finds active appointments starting in the next 24 h and inserts
    `REMINDER` notifications with `dedupe_key = reminder:{id}:{start_at}` using
    `INSERT ... ON CONFLICT DO NOTHING` — running the job twice never creates two reminders.
 
+Emails sent: booking received/confirmed (on booking, and when staff confirm a PENDING booking),
+cancellation (customer, business or system), reschedule, reminder (24 h ahead), invitation.
+Walk-in customers without an email get none. Payload values are rendered at creation (times in
+the business timezone), so delivery needs no other tables. The invitation payload holds the accept
+link with the one-time token only until it is sent, then the link is replaced.
+
 Delivery is **at-least-once**: a crash after the email is handed to the provider but before the row
 is marked `SENT` can cause a duplicate email. This is documented and accepted; the notification id is
 sent as the message identifier so a real provider could de-duplicate.
 
-## 13. Scheduled appointment processing
+## 13. Scheduled appointment processing — *Implemented* (`appointments/service.py::expire_stale_pending`, `queue_reminders`)
 - Stale `PENDING` appointments whose `start_at` has passed without confirmation → `CANCELLED`
   (`cancelled_by = SYSTEM`, reason `not_confirmed`). Runs periodically, idempotent by its `WHERE` clause.
 - Appointments are **not** auto-completed; completion/no-show is a staff decision.

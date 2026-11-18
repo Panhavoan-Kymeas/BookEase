@@ -228,3 +228,21 @@ def test_logout_revokes_refresh_token(client: TestClient, db_session: Session):
 
 def test_logout_without_session_is_idempotent(client: TestClient):
     assert client.post(LOGOUT).status_code == 204
+
+
+def test_cleanup_deletes_only_expired_refresh_tokens(client: TestClient, db_session: Session):
+    from app.modules.auth.service import delete_expired_refresh_tokens
+
+    user = make_user(db_session)
+    rotated = client.post(LOGIN, json={"email": user.email, "password": DEFAULT_PASSWORD})
+    client.post(REFRESH)  # first token is now revoked but not expired (needed for reuse detection)
+    assert rotated.status_code == 200
+    tokens = list(db_session.scalars(select(RefreshToken).where(RefreshToken.user_id == user.id)))
+    assert len(tokens) == 2
+    old = next(t for t in tokens if t.revoked_at is not None)
+    current = next(t for t in tokens if t.revoked_at is None)
+    old.expires_at = clock.now() - timedelta(seconds=1)
+    db_session.commit()
+    assert delete_expired_refresh_tokens(db_session) == 1
+    remaining = db_session.scalars(select(RefreshToken).where(RefreshToken.user_id == user.id))
+    assert [t.id for t in remaining] == [current.id]

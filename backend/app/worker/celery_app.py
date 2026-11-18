@@ -16,7 +16,12 @@ settings = get_settings()
 celery_app = Celery(
     "bookease",
     broker=settings.celery_broker_url,
-    include=["app.modules.idempotency.tasks"],  # task modules are registered here
+    include=[  # task modules are registered here
+        "app.modules.idempotency.tasks",
+        "app.modules.notifications.tasks",
+        "app.modules.appointments.tasks",
+        "app.modules.auth.tasks",
+    ],
 )
 
 celery_app.conf.update(
@@ -32,6 +37,22 @@ celery_app.conf.update(
 )
 
 celery_app.conf.beat_schedule = {
+    "dispatch-pending-notifications": {
+        "task": "notifications.dispatch_pending",
+        "schedule": 60.0,
+    },
+    "queue-appointment-reminders": {
+        "task": "appointments.queue_reminders",
+        "schedule": 300.0,
+    },
+    "expire-stale-pending-appointments": {
+        "task": "appointments.expire_stale_pending",
+        "schedule": 300.0,
+    },
+    "cleanup-refresh-tokens": {
+        "task": "auth.cleanup_refresh_tokens",
+        "schedule": 86400.0,
+    },
     "cleanup-idempotency-records": {
         "task": "idempotency.cleanup_expired",
         "schedule": 3600.0,

@@ -10,6 +10,7 @@ from app.modules.businesses.models import Business, BusinessInvitation, Business
 from app.modules.customers.models import Customer
 from app.modules.employees.models import Employee, EmployeeService
 from app.modules.idempotency.models import IdempotencyRecord
+from app.modules.notifications.models import Notification
 from app.modules.schedules.models import (
     AvailabilityException,
     EmployeeBreak,
@@ -32,6 +33,7 @@ __all__ = [
     "EmployeeService",
     "EmployeeWorkingHours",
     "IdempotencyRecord",
+    "Notification",
     "RefreshToken",
     "Service",
     "User",

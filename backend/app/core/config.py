@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     email_from: str = "no-reply@bookease.local"
+    # Links in emails point here (the SPA).
+    frontend_url: str = "http://localhost:5173"
+    # Hand notifications to Celery after commit; disabled in tests (they call deliver() directly).
+    notifications_dispatch_enabled: bool = True
 
     # HTTP
     # Comma-separated in the environment, e.g. CORS_ORIGINS=http://a.test,http://b.test

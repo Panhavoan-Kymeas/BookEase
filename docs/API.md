@@ -88,7 +88,7 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
 | PATCH | `/businesses/{business_id}` | A | update profile/settings/status | ✔ 2 |
 | GET | `/businesses/{business_id}/members` | A | list members | ✔ 2 |
 | PATCH / DELETE | `/businesses/{business_id}/members/{member_id}` | O | change role / remove (last owner protected) | ✔ 2 |
-| POST / GET | `/businesses/{business_id}/invitations` | A | invite / list. POST returns the one-time `token` (until email delivery exists, the inviter shares the accept link); ADMIN may invite STAFF only, OWNER also ADMIN | ✔ 3 |
+| POST / GET | `/businesses/{business_id}/invitations` | A | invite / list. POST emails the accept link and also returns the one-time `token` once; ADMIN may invite STAFF only, OWNER also ADMIN | ✔ 3 |
 | DELETE | `/businesses/{business_id}/invitations/{invitation_id}` | A | revoke | ✔ 3 |
 | POST | `/invitations/accept` | U | accept with token | ✔ 3 |
 

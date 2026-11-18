@@ -11,11 +11,14 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import BusinessContext
 from app.core import clock
+from app.core.config import get_settings
 from app.core.errors import BusinessRuleError, ConflictError, ForbiddenError, NotFoundError
 from app.core.security import generate_opaque_token, hash_token
 from app.modules.businesses.models import BusinessInvitation, BusinessMember, MemberRole
 from app.modules.employees.models import Employee
 from app.modules.employees.service import get_employee
+from app.modules.notifications import service as notifications
+from app.modules.notifications.models import NotificationType
 from app.modules.users.models import User
 
 logger = logging.getLogger(__name__)
@@ -89,12 +92,28 @@ def create_invitation(
     )
     db.add(invitation)
     try:
-        db.commit()
+        db.flush()
     except IntegrityError as exc:
         db.rollback()
         raise ConflictError(
             "An open invitation already exists for this email.", code="INVITATION_EXISTS"
         ) from exc
+    notifications.queue(
+        db,
+        business_id=ctx.business.id,
+        type_=NotificationType.INVITATION,
+        recipient=email,
+        payload={
+            "business": ctx.business.name,
+            "inviter": ctx.user.full_name,
+            "role": role.value.lower(),
+            "expires": f"{invitation.expires_at:%d %b %Y %H:%M} UTC",
+            # Contains the one-time token; replaced once the email is sent.
+            "url": f"{get_settings().frontend_url}/invitations/accept?token={token}",
+        },
+        dedupe_key=f"invitation:{invitation.id}",
+    )
+    db.commit()
     logger.info(
         "invitation.created",
         extra={"business_id": str(ctx.business.id), "invitation_id": str(invitation.id)},

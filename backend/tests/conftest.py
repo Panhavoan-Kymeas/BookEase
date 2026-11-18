@@ -13,6 +13,7 @@ os.environ["REFRESH_COOKIE_SECURE"] = "false"
 # Counters would leak between tests; rate-limit tests enable it explicitly (test_rate_limit.py).
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ["CACHE_ENABLED"] = "false"  # enabled explicitly in test_cache.py
+os.environ["NOTIFICATIONS_DISPATCH_ENABLED"] = "false"  # tests call deliver() directly
 
 from collections.abc import Iterator
 from contextlib import contextmanager

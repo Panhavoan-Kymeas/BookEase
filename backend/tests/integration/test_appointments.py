@@ -1,5 +1,4 @@
-import uuid
-from datetime import UTC, datetime, time, timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -10,63 +9,13 @@ from sqlalchemy.orm import Session
 from app.core import clock
 from app.modules.appointments.models import Appointment, AppointmentStatus
 from app.modules.customers.models import Customer
-from app.modules.schedules.models import EmployeeBreak, EmployeeWorkingHours
-from tests.factories import assign, auth_headers, make_employee, make_service, make_user
-
-NOW = datetime(2026, 12, 1, 0, 0, tzinfo=UTC)
-
-
-def at(h: int, m: int = 0, day: int = 7) -> datetime:  # 2026-12-07 is a Monday; business is UTC
-    return datetime(2026, 12, day, h, m, tzinfo=UTC)
+from tests.booking import NOW, at, book
+from tests.factories import auth_headers, make_employee, make_user
 
 
 @pytest.fixture(autouse=True)
 def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(clock, "now", lambda: NOW)
-
-
-@pytest.fixture
-def shop(db_session: Session, team: dict):
-    business = team["business"]
-    business.slot_interval_minutes = 30
-    service = make_service(
-        db_session, business, duration_minutes=30, buffer_minutes=15, price="20.00"
-    )
-    anna = make_employee(db_session, business, user=team["staff"], display_name="Anna")
-    ben = make_employee(db_session, business, display_name="Ben")
-    for employee in (anna, ben):
-        assign(db_session, employee, service)
-        db_session.add(
-            EmployeeWorkingHours(
-                employee_id=employee.id, weekday=1, start_time=time(9), end_time=time(17)
-            )
-        )
-    db_session.add(
-        EmployeeBreak(employee_id=anna.id, weekday=1, start_time=time(12), end_time=time(13))
-    )
-    db_session.commit()
-    return {
-        **team,
-        "service": service,
-        "anna": anna,
-        "ben": ben,
-        "customer": make_user(db_session, full_name="Cara Customer"),
-    }
-
-
-def book(client: TestClient, shop: dict, start: datetime, employee=None, user=None, key=None):
-    body = {
-        "business_id": str(shop["business"].id),
-        "service_id": str(shop["service"].id),
-        "start_at": start.isoformat(),
-    }
-    if employee is not None:
-        body["employee_id"] = str(employee.id)
-    headers = {
-        **auth_headers(user or shop["customer"]),
-        "Idempotency-Key": key or str(uuid.uuid4()),
-    }
-    return client.post("/api/v1/appointments", json=body, headers=headers)
 
 
 # --- Booking -----------------------------------------------------------------------------------

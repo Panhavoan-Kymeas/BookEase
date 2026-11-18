@@ -105,7 +105,13 @@ PostgreSQL-specific and are exactly what must be tested.
   limiting against real Redis with an isolated key prefix (per IP+email, per IP, `Retry-After`,
   fail-open on Redis errors, spoofed `X-Forwarded-For` ignored); availability cache (hit avoids
   schedule queries, invalidation by schedule change and booking, rollback doesn't bump, fail-open); public profile
-  and services caching (zero queries on hit, invalidated by business/service updates).
+  and services caching (zero queries on hit, invalidated by business/service updates);
+  notifications (rows written with each change and not on failure, enqueue only after commit,
+  dedupe, delivery once, backoff then FAILED with sanitized error, sweeper grace, invitation token
+  scrubbed after sending, idempotent reminders incl. after reschedule, stale-PENDING expiry,
+  `SKIP LOCKED` with two real connections); refresh-token cleanup keeps revoked-unexpired rows.
+- Tests set `NOTIFICATIONS_DISPATCH_ENABLED=false` and call `deliver()` with a fake sender; the
+  real worker → Mailpit path was verified manually.
 
 ## 4. Running tests
 

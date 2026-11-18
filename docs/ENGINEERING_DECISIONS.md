@@ -233,21 +233,22 @@ not from isolation level.
 6. **Trade-offs:** only successful (committed) responses are replayed; 4xx business errors are
    recomputed on retry (they may legitimately change, e.g. the slot was freed).
 
-### Background jobs — *Proposed*
+### Background jobs — *Accepted, implemented*
 1. **Problem:** email delivery is slow and unreliable and must not block or fail API requests;
    reminders and cleanup need scheduling.
 2. **Where:** `app/worker/celery_app.py` (app + beat schedule), `tasks.py` in each module.
 3. **How:** Celery with Redis broker; `celery-beat` container for periodic tasks; `acks_late=True`,
-   `task_reject_on_worker_lost=True`, exponential retry backoff. Tasks receive **ids**, never ORM
-   objects, and re-read state from the DB.
+   `task_reject_on_worker_lost=True`. Tasks receive **ids**, never ORM objects, and re-read state
+   from the DB. Notification retries are scheduled in the outbox row (`scheduled_for` backoff),
+   not with Celery countdowns.
    | Task | Trigger |
    |---|---|
-   | `send_notification(id)` | after commit; retried with backoff |
-   | `dispatch_pending_notifications` | every 1 min (sweeper / outbox relay) |
-   | `schedule_appointment_reminders` | every 5 min |
-   | `expire_stale_pending_appointments` | every 5 min |
-   | `cleanup_idempotency_records` | hourly |
-   | `cleanup_refresh_tokens` | daily |
+   | `notifications.send(id)` | after commit (SQLAlchemy `after_commit` hook) |
+   | `notifications.dispatch_pending` | every 1 min (sweeper / outbox relay / retries) |
+   | `appointments.queue_reminders` | every 5 min |
+   | `appointments.expire_stale_pending` | every 5 min |
+   | `idempotency.cleanup_expired` | hourly |
+   | `auth.cleanup_refresh_tokens` | daily (expired tokens only; revoked-unexpired kept for reuse detection) |
 4. **Why:** duplicate execution is made harmless by DB-level guards (`SKIP LOCKED` claims, status
    predicates, unique `dedupe_key`) rather than by trusting the broker's delivery semantics.
 5. **Trade-offs:** Redis as broker is simpler than RabbitMQ but less durable; the DB outbox + sweeper

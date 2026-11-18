@@ -62,9 +62,10 @@ export function InvitationsCard({ businessId, isOwner }: { businessId: string; i
       )}
       {link && (
         <div className="mt-3 rounded-md bg-amber-50 p-3 text-sm">
-          <p className="font-medium">Share this link with {created?.email} (shown only once):</p>
+          <p className="font-medium">
+            Invitation emailed to {created?.email}. You can also share this link (shown only once):
+          </p>
           <code className="mt-1 block break-all text-xs">{link}</code>
-          <p className="mt-1 text-xs text-slate-600">Email delivery arrives with notifications.</p>
         </div>
       )}
       <div className="mt-4">

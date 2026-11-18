@@ -5,7 +5,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -157,3 +157,11 @@ def _revoke_family(db: Session, family_id: uuid.UUID, now: datetime) -> None:
         .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=now)
     )
+
+
+def delete_expired_refresh_tokens(db: Session) -> int:
+    """Daily cleanup. Only already-expired tokens are removed: they are rejected anyway, while
+    revoked-but-unexpired rows must stay so a replayed token is still detected as reuse."""
+    result = db.execute(delete(RefreshToken).where(RefreshToken.expires_at < clock.now()))
+    db.commit()
+    return result.rowcount  # type: ignore[attr-defined, no-any-return]
