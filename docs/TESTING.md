@@ -51,28 +51,28 @@ PostgreSQL-specific and are exactly what must be tested.
 | Tenancy | non-member cannot access a business | ☑ `test_businesses.py::test_view_business_requires_membership` |
 | Tenancy | STAFF cannot perform OWNER/ADMIN operations | ☑ `test_update_settings_requires_admin, test_only_owner_changes_roles, test_members_list_requires_admin` |
 | Tenancy | business data isolated (resource ids of another business → 404) | ☑ `test_employee_of_other_business_is_404, test_service_of_other_business_is_404, test_member_ids_are_scoped_to_business, test_database_rejects_cross_tenant_assignment` |
-| Tenancy | cross-business appointment access rejected | ☐ |
-| Booking | successful booking | ☐ |
-| Booking | outside working hours | ☐ |
-| Booking | during a break | ☐ |
-| Booking | on a day off / holiday | ☐ |
-| Booking | inactive service / inactive employee | ☐ |
-| Booking | ineligible employee | ☐ |
-| Booking | overlapping appointment rejected (incl. buffer) | ☐ |
-| Booking | cancellation | ☐ |
-| Booking | rescheduling | ☐ |
-| Booking | automatic employee assignment | ☐ |
-| Booking | duplicate idempotent request returns same appointment | ☐ |
-| Booking | invalid status transitions | ☐ |
+| Tenancy | cross-business appointment access rejected | ☑ `test_owner_of_another_business_cannot_touch_appointment`, `test_visibility`, `test_customer_of_another_business_is_404` |
+| Booking | successful booking | ☑ `test_book_specific_employee`, `test_customer_pays_price_snapshot` |
+| Booking | outside working hours | ☑ `test_booking_validation` (16:30 + buffer past close, Tuesday without hours) |
+| Booking | during a break | ☑ `test_booking_validation` (12:00 = Anna's break) |
+| Booking | on a day off / holiday | ☑ `test_booking_on_business_holiday_and_employee_day_off` |
+| Booking | inactive service / inactive employee | ☑ `test_booking_inactive_service_or_employee` |
+| Booking | ineligible employee | ☑ `test_booking_window_and_eligibility` |
+| Booking | overlapping appointment rejected (incl. buffer) | ☑ `test_double_booking_is_rejected`, `test_buffer_blocks_next_slot_but_back_to_back_after_buffer_is_fine`, `test_database_constraint_rejects_overlap_directly` |
+| Booking | cancellation | ☑ `test_customer_cancel_frees_slot_and_respects_notice`, `test_cancelling_a_paid_appointment_refunds_it` |
+| Booking | rescheduling | ☑ `test_reschedule` |
+| Booking | automatic employee assignment | ☑ `test_auto_assignment_spreads_then_conflicts` |
+| Booking | duplicate idempotent request returns same appointment | ☑ `test_retry_with_same_key_replays_without_second_booking`, `test_same_key_different_request_is_rejected` |
+| Booking | invalid status transitions | ☑ `test_status_transitions` |
 | Concurrency | N simultaneous bookings, same employee & overlapping slot → exactly 1 succeeds | ☑ `test_concurrent_bookings_for_same_employee_exactly_one_wins` |
 | Concurrency | simultaneous auto-assign bookings → distinct employees | ☑ `test_concurrent_auto_assignment_uses_each_free_employee_once` |
 | Concurrency | concurrent duplicate idempotency key → one appointment | ☑ `test_concurrent_duplicate_idempotency_key_creates_one_appointment` |
 | Concurrency | concurrent payments for one appointment → one SUCCEEDED | ☑ `test_concurrent_payments_for_one_appointment_charge_once` |
-| Performance | pagination (limits, totals, ordering) | ☑ `test_public_listing_pagination (more per list endpoint later)` |
+| Performance | pagination (limits, totals, ordering) | ☑ `test_public_listing_pagination`, `test_payment_history`, business appointment list tests |
 | Performance | query count constant for list endpoints | ☑ employees, availability, my appointments (`*_query_count_is_constant`) |
-| Jobs | notification sent once under duplicate task execution; retry → FAILED after max attempts | ☐ |
-| Caching | cache hit/miss, invalidation after updates, fail-open when Redis is down | ☐ |
-| Rate limiting | 429 + `Retry-After` after limit | ☐ |
+| Jobs | notification sent once under duplicate task execution; retry → FAILED after max attempts | ☑ `test_deliver_sends_once`, `test_locked_notification_is_skipped_by_a_concurrent_worker`, `test_failures_back_off_then_fail` |
+| Caching | cache hit/miss, invalidation after updates, fail-open when Redis is down | ☑ `test_second_read_is_served_from_cache`, `test_booking_invalidates`, `test_schedule_change_invalidates_after_commit`, `test_rolled_back_change_does_not_bump`, `test_cache_fails_open` |
+| Rate limiting | 429 + `Retry-After` after limit | ☑ `test_rate_limited_sets_retry_after`, `test_login_is_limited_per_ip_and_email`, `test_limiter_fails_open_when_redis_is_down` |
 
 ### Additional coverage so far
 - Error envelope, request ids, no leakage of internals or submitted values (`test_error_handling.py`)

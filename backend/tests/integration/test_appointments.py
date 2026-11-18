@@ -10,7 +10,7 @@ from app.core import clock
 from app.modules.appointments.models import Appointment, AppointmentStatus
 from app.modules.customers.models import Customer
 from tests.booking import NOW, at, book
-from tests.factories import auth_headers, make_employee, make_user
+from tests.factories import auth_headers, make_business, make_employee, make_user
 
 
 @pytest.fixture(autouse=True)
@@ -375,3 +375,90 @@ def test_effective_schedule(client: TestClient, db_session: Session, shop: dict)
     )
     assert too_long.status_code == 422
     assert client.get(url, params=params, headers=auth_headers(shop["outsider"])).status_code == 403
+
+
+# --- Scenario gaps from docs/TESTING.md §3 ------------------------------------------------------
+
+
+def test_booking_on_business_holiday_and_employee_day_off(
+    client: TestClient, db_session: Session, shop: dict
+):
+    from datetime import date
+
+    from app.modules.schedules.models import AvailabilityException, ExceptionKind
+
+    business = shop["business"]
+    monday = date(2026, 12, 7)
+    db_session.add(
+        AvailabilityException(
+            business_id=business.id,
+            employee_id=shop["anna"].id,
+            kind=ExceptionKind.UNAVAILABLE,
+            start_date=monday,
+            end_date=monday,
+        )
+    )
+    db_session.commit()
+    day_off = book(client, shop, at(10), shop["anna"])
+    assert day_off.status_code == 422 and day_off.json()["error"]["code"] == "OUTSIDE_WORKING_HOURS"
+    assert book(client, shop, at(10), shop["ben"]).status_code == 201  # Ben still works
+
+    db_session.add(
+        AvailabilityException(
+            business_id=business.id,
+            employee_id=None,  # whole business closed
+            kind=ExceptionKind.UNAVAILABLE,
+            start_date=date(2026, 12, 14),
+            end_date=date(2026, 12, 14),
+        )
+    )
+    db_session.commit()
+    holiday = book(client, shop, at(10, day=14), user=make_user(db_session))  # automatic
+    assert holiday.status_code == 409 and holiday.json()["error"]["code"] == "SLOT_UNAVAILABLE"
+    specific = book(client, shop, at(10, day=14), shop["ben"], user=make_user(db_session))
+    assert specific.json()["error"]["code"] == "OUTSIDE_WORKING_HOURS"
+
+
+def test_booking_inactive_service_or_employee(client: TestClient, db_session: Session, shop: dict):
+    shop["ben"].is_active = False
+    db_session.commit()
+    inactive_employee = book(client, shop, at(10), shop["ben"])
+    assert inactive_employee.json()["error"]["code"] == "EMPLOYEE_NOT_ELIGIBLE"
+    shop["service"].is_active = False
+    db_session.commit()
+    assert book(client, shop, at(10), shop["anna"]).status_code == 404
+
+
+def test_owner_of_another_business_cannot_touch_appointment(
+    client: TestClient, db_session: Session, shop: dict
+):
+    """Tenancy: being an OWNER elsewhere grants nothing here — every route answers 404/403."""
+    other_owner = make_user(db_session)
+    make_business(db_session, owner=other_owner)
+    appointment = book(client, shop, at(10), shop["anna"]).json()
+    headers = auth_headers(other_owner)
+    base = f"/api/v1/appointments/{appointment['id']}"
+    assert client.get(base, headers=headers).status_code == 404
+    assert client.get(f"{base}/events", headers=headers).status_code == 404
+    assert client.patch(f"{base}/cancel", json={}, headers=headers).status_code == 404
+    assert (
+        client.patch(f"{base}/status", json={"status": "CONFIRMED"}, headers=headers).status_code
+        == 404
+    )
+    assert (
+        client.patch(
+            f"{base}/reschedule", json={"start_at": at(11).isoformat()}, headers=headers
+        ).status_code
+        == 404
+    )
+    business_url = f"/api/v1/businesses/{shop['business'].id}/appointments"
+    assert client.get(business_url, headers=headers).status_code == 403
+    pay = client.post(
+        "/api/v1/payments",
+        json={"appointment_id": appointment["id"], "card_token": "tok_success"},
+        headers=headers,
+    )
+    assert pay.status_code == 404
+    # The appointment is untouched.
+    after = client.get(base, headers=auth_headers(shop["customer"])).json()
+    assert (after["status"], after["start_at"]) == (appointment["status"], appointment["start_at"])
