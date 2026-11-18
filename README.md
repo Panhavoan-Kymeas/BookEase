@@ -25,22 +25,23 @@ TanStack Query · Tailwind · Docker Compose
 
 ## Diagrams
 
-The diagrams are draw.io *editable SVGs*: GitHub shows them as images, and they open for
-editing in [draw.io](https://app.diagrams.net) (or its VS Code extension).
+The diagrams are rendered by [draw.io](https://app.diagrams.net) with the diagram embedded in
+each PNG, so every image can also be opened and edited in draw.io.
 
 ### Entity relationship diagram
 
-Crow's foot notation, generated from the live database schema.
+Crow's foot notation, generated from the live database schema (audit links to `users`, such as
+`booked_by_user_id`, are left out for readability).
 
-![Entity relationship diagram](docs/diagrams/erd.drawio.svg)
+![Entity relationship diagram](docs/diagrams/erd.drawio.png)
 
 ### Use cases
 
-![Use case diagram](docs/diagrams/use-cases.drawio.svg)
+![Use case diagram](docs/diagrams/use-cases.drawio.png)
 
 ### User flows
 
-![User flows](docs/diagrams/user-flow.drawio.svg)
+![User flows](docs/diagrams/user-flow.drawio.png)
 
 ## Quick start
 
