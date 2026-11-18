@@ -7,7 +7,7 @@ from app.api.v1 import api_router
 from app.core.config import get_settings
 from app.core.errors import register_exception_handlers
 from app.core.logging import setup_logging
-from app.core.middleware import RequestContextMiddleware
+from app.core.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
 
 
 def create_app() -> FastAPI:
@@ -17,8 +17,9 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         version="0.1.0",
-        openapi_url="/api/v1/openapi.json",
-        docs_url="/docs",
+        # Interactive docs and the schema are for development; production does not advertise them.
+        openapi_url=None if settings.is_production else "/api/v1/openapi.json",
+        docs_url=None if settings.is_production else "/docs",
         redoc_url=None,
     )
 
@@ -28,10 +29,11 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=settings.cors_origins,
             allow_credentials=True,
-            allow_methods=["*"],
-            allow_headers=["*"],
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
             expose_headers=["X-Request-ID", "Retry-After"],
         )
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.is_production)
     # Added last = outermost: request id and error handling cover everything else.
     app.add_middleware(RequestContextMiddleware)
 

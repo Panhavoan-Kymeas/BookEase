@@ -68,9 +68,9 @@ def search_customers(
         pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
         stmt = stmt.where(
             or_(
-                Customer.full_name.ilike(pattern),
-                Customer.email.ilike(pattern),
-                Customer.phone.ilike(pattern),
+                Customer.full_name.ilike(pattern, escape="\\"),
+                Customer.email.ilike(pattern, escape="\\"),
+                Customer.phone.ilike(pattern, escape="\\"),
             )
         )
     return paginate(db, stmt.order_by(Customer.full_name, Customer.id), params)

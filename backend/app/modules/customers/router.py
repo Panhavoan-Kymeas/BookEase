@@ -1,6 +1,7 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 
 from app.api.deps import DbSession, StaffContext
 from app.core.pagination import Page, PageParams, page_params
@@ -16,7 +17,7 @@ router = APIRouter(prefix="/businesses/{business_id}/customers", tags=["customer
 def search(
     ctx: StaffContext,
     db: DbSession,
-    q: str | None = None,
+    q: Annotated[str | None, Query(max_length=100)] = None,
     params: PageParams = Depends(page_params),
 ):
     items, total = service.search_customers(db, ctx.business.id, q, params)

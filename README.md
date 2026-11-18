@@ -78,6 +78,7 @@ Payments are **simulated**: use test card `tok_success` or `tok_decline`. No rea
 | [docs/ENGINEERING_DECISIONS.md](docs/ENGINEERING_DECISIONS.md) | Why X and not Y |
 | [docs/API.md](docs/API.md) | Endpoints and behaviour |
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy and scenario coverage |
+| [docs/SECURITY.md](docs/SECURITY.md) | Security review and accepted risks |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Running, migrations, troubleshooting |
 
 ## Status

@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
 
 from app.modules.users.schemas import Phone
 
@@ -60,4 +60,4 @@ class EmployeePublic(BaseModel):
 
 
 class EmployeeServicesUpdate(BaseModel):
-    service_ids: list[uuid.UUID]
+    service_ids: Annotated[list[uuid.UUID], Field(max_length=500)]

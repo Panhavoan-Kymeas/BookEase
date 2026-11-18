@@ -38,7 +38,7 @@ def _validate_slot_interval(value: int) -> int:
 
 Text200 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Text100 = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
-Timezone = Annotated[str, AfterValidator(_validate_timezone)]
+Timezone = Annotated[str, StringConstraints(max_length=64), AfterValidator(_validate_timezone)]
 Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
 Country = Annotated[str, StringConstraints(to_upper=True, pattern=r"^[A-Za-z]{2}$")]
 PostalCode = Annotated[str, StringConstraints(strip_whitespace=True, max_length=20)]

@@ -94,3 +94,71 @@ class RequestContextMiddleware:
             }
         )
         await send({"type": "http.response.body", "body": body})
+
+
+# Paths whose responses are public and may be cached by browsers/proxies; everything else can carry
+# personal data or tokens and must not be stored.
+_PUBLIC_PREFIXES = ("/api/v1/public/", "/api/v1/health")
+# Swagger UI loads its assets from a CDN, so it gets no restrictive CSP.
+_DOCS_PATHS = ("/docs", "/docs/oauth2-redirect")
+MAX_BODY_BYTES = 1_000_000  # largest legitimate request is a few kB
+
+
+class SecurityHeadersMiddleware:
+    """Defensive headers on every response, and a request size limit.
+
+    The API only returns JSON, so the CSP forbids everything; it matters if a response is ever
+    opened directly in a browser. HSTS is only sent in production (behind TLS).
+    The size limit checks Content-Length; a reverse proxy should also cap chunked bodies.
+    """
+
+    def __init__(self, app: ASGIApp, hsts: bool = False) -> None:
+        self.app = app
+        self.hsts = hsts
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        path: str = scope["path"]
+        extra = [
+            (b"x-content-type-options", b"nosniff"),
+            (b"x-frame-options", b"DENY"),
+            (b"referrer-policy", b"no-referrer"),
+            (b"cross-origin-opener-policy", b"same-origin"),
+        ]
+        if path not in _DOCS_PATHS:
+            extra.append(
+                (b"content-security-policy", b"default-src 'none'; frame-ancestors 'none'")
+            )
+        if not path.startswith(_PUBLIC_PREFIXES):
+            extra.append((b"cache-control", b"no-store"))
+        if self.hsts:
+            extra.append((b"strict-transport-security", b"max-age=31536000; includeSubDomains"))
+
+        async def send_wrapper(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                present = {name.lower() for name, _ in message.get("headers", [])}
+                headers = list(message.get("headers", []))
+                headers += [(n, v) for n, v in extra if n not in present]
+                message = {**message, "headers": headers}
+            await send(message)
+
+        for name, value in scope.get("headers", []):
+            if name == b"content-length" and value.isdigit() and int(value) > MAX_BODY_BYTES:
+                body = json.dumps(
+                    error_body("PAYLOAD_TOO_LARGE", "The request body is too large.")
+                ).encode()
+                await send_wrapper(
+                    {
+                        "type": "http.response.start",
+                        "status": 413,
+                        "headers": [
+                            (b"content-type", b"application/json"),
+                            (b"content-length", str(len(body)).encode()),
+                        ],
+                    }
+                )
+                await send_wrapper({"type": "http.response.body", "body": body})
+                return
+        await self.app(scope, receive, send_wrapper)

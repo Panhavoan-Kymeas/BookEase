@@ -25,6 +25,7 @@
 | [docs/ENGINEERING_DECISIONS.md](docs/ENGINEERING_DECISIONS.md) | Decisions with alternatives & trade-offs (caching, rate limiting, concurrency, idempotency, jobs …) |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Environment variables, Docker, migrations, local setup |
 | [docs/TESTING.md](docs/TESTING.md) | Test strategy, infrastructure, required-scenario checklist |
+| [docs/SECURITY.md](docs/SECURITY.md) | Security review: controls, where enforced, tests, accepted risks |
 
 ---
 
@@ -412,7 +413,9 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 
 ### Partially completed
 - ◐ **Phase 7 refinement:** staff availability without minimum notice
-  (`GET /businesses/{id}/availability`, used by "New booking") done.
+  (`GET /businesses/{id}/availability`, used by "New booking") done. Security review done
+  ([docs/SECURITY.md](docs/SECURITY.md)): security headers, 1 MB body limit, docs hidden and HSTS
+  in production, exact CORS lists, three unbounded inputs fixed; `test_security.py`.
 
 ### Pending
 - Phase 7 (security review, frontend tests, demo seed data, README/docs polish).
