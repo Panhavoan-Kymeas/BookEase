@@ -1,16 +1,21 @@
 import uuid
 from datetime import date
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import DbSession
+from app.core import rate_limit
 from app.modules.availability import service
 from app.modules.availability.schemas import AvailabilityRead, SlotRead
 
 public_router = APIRouter(prefix="/public/businesses/{business_id}", tags=["public"])
 
 
-@public_router.get("/availability", response_model=AvailabilityRead)
+@public_router.get(
+    "/availability",
+    response_model=AvailabilityRead,
+    dependencies=[Depends(rate_limit.limit_by_ip("availability", 60, 60))],
+)
 def get_availability(
     business_id: uuid.UUID,
     db: DbSession,

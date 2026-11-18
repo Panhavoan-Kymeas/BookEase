@@ -29,6 +29,7 @@ with a default or short (< 32 chars) `SECRET_KEY`.
 | `SMTP_HOST` / `SMTP_PORT` / `EMAIL_FROM` | dev SMTP | `mailpit` / `1025` / `no-reply@bookease.local` |
 | `CORS_ORIGINS` | comma-separated origins (only needed without the Vite proxy) | `http://localhost:5173` |
 | `TRUSTED_PROXIES` | comma-separated proxy IPs allowed to set `X-Forwarded-For` | empty |
+| `RATE_LIMIT_ENABLED` | Redis fixed-window rate limiting | `true` |
 | `API_HOST_PORT`, `DB_HOST_PORT`, `REDIS_HOST_PORT`, `FRONTEND_HOST_PORT`, `MAILPIT_UI_HOST_PORT` | host port mappings | `8001`, `5432`, `6380`, `5173`, `8025` |
 
 > **Port note:** host ports `6379` and `8000` were already taken on the original development

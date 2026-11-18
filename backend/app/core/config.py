@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     # Comma-separated in the environment, e.g. CORS_ORIGINS=http://a.test,http://b.test
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
     trusted_proxies: Annotated[list[str], NoDecode] = Field(default_factory=list)
+    rate_limit_enabled: bool = True
 
     @field_validator("cors_origins", "trusted_proxies", mode="before")
     @classmethod

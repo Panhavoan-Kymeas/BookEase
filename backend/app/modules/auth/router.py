@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Response, status
+from fastapi import APIRouter, Cookie, Depends, Request, Response, status
 
 from app.api.deps import DbSession
+from app.core import rate_limit
 from app.core.config import get_settings
 from app.core.errors import UnauthenticatedError
 from app.modules.auth import service
@@ -41,14 +42,22 @@ def _clear_refresh_cookie(response: Response) -> None:
 RefreshCookie = Annotated[str | None, Cookie(alias=REFRESH_COOKIE)]
 
 
-@router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/register",
+    response_model=UserRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit.limit_by_ip("register", 10, 3600))],
+)
 def register(data: RegisterRequest, db: DbSession):
     return service.register(db, data)
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(data: LoginRequest, response: Response, db: DbSession):
+def login(data: LoginRequest, request: Request, response: Response, db: DbSession):
     """Returns an access token and sets the refresh token as an HttpOnly cookie."""
+    ip = rate_limit.client_ip(request)
+    rate_limit.hit("login:ip", ip, limit=20, window_seconds=60)
+    rate_limit.hit("login:ip_email", f"{ip}:{data.email}", limit=5, window_seconds=60)
     pair = service.login(db, data.email, data.password)
     _set_refresh_cookie(response, pair.refresh_token)
     return TokenResponse(access_token=pair.access_token, expires_in=pair.expires_in)

@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Header, Query, status
 from fastapi.responses import JSONResponse
 
 from app.api.deps import CurrentUser, DbSession, StaffContext
+from app.core import rate_limit
 from app.core.pagination import Page, PageParams, page_params
 from app.modules.appointments import service
 from app.modules.appointments.models import AppointmentStatus
@@ -36,6 +37,7 @@ def book(
         description="Unique per booking attempt (e.g. a UUID); retries reuse it.",
     ),
 ):
+    rate_limit.hit("booking", str(user.id), limit=10, window_seconds=60)
     result = service.book(db, user, data, idempotency_key)
     if isinstance(result, Replay):
         return JSONResponse(

@@ -100,6 +100,11 @@ PostgreSQL-specific and are exactly what must be tested.
 - Test JWTs are always issued with the real clock (PyJWT validates `iat`/`exp` against real time),
   so tests may freeze `clock.now` for business rules.
 
+- Phase 5: idempotency (replay, reuse with a different body, per-user scope, failed request
+  doesn't consume the key, required header, expiry/cleanup, concurrent double submit); rate
+  limiting against real Redis with an isolated key prefix (per IP+email, per IP, `Retry-After`,
+  fail-open on Redis errors, spoofed `X-Forwarded-For` ignored).
+
 ## 4. Running tests
 
 ```bash

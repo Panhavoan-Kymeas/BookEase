@@ -51,7 +51,8 @@
 ## 2. Endpoints
 
 Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum business role (STAFF/ADMIN/OWNER) · **C** owning customer.
-"RL" = rate limited (rate limiting itself lands in Phase 5).
+"RL" = rate limited → `429 RATE_LIMITED` with `Retry-After` (login 5/min per IP+email and 20/min per
+IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user).
 
 ### Health
 | Method | Path | Auth | Purpose | Phase |

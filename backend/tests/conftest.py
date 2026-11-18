@@ -10,6 +10,8 @@ import os
 os.environ["ENVIRONMENT"] = "test"  # must be set before the app's settings are first loaded
 # The test client talks plain http://testserver, which would drop a Secure cookie.
 os.environ["REFRESH_COOKIE_SECURE"] = "false"
+# Counters would leak between tests; rate-limit tests enable it explicitly (test_rate_limit.py).
+os.environ["RATE_LIMIT_ENABLED"] = "false"
 
 from collections.abc import Iterator
 from contextlib import contextmanager

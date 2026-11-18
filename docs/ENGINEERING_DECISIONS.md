@@ -130,9 +130,13 @@ as a miss (fail-open). Short socket timeouts keep the request from hanging.
   orphaned keys expire by TTL.
 - Invalidation happens after commit so another request cannot re-cache pre-commit data.
 
-### Rate limiting — *Proposed*
+### Rate limiting — *Accepted, implemented* (`app/core/rate_limit.py`)
 1. **Problem:** credential stuffing on login, spam registrations, scraping of availability, booking abuse.
-2. **Where:** `app/core/rate_limit.py`, applied as route dependencies.
+2. **Where:** `app/core/rate_limit.py`, applied as route dependencies (register, availability) or
+   called in the handler where the subject comes from the body/user (login, booking).
+   `X-Forwarded-For` is only honoured when the direct peer is in `TRUSTED_PROXIES` (last hop
+   taken), so clients cannot spoof their way around per-IP limits. `RATE_LIMIT_ENABLED=false`
+   disables it (used by the test suite, except `test_rate_limit.py`).
 3. **How:** fixed-window counter: `INCR key` + `EXPIRE key window` in one pipeline/Lua call; key =
    `rl:{name}:{subject}:{window_start}`. Exceeded → `429` with `Retry-After`.
    | Endpoint | Subject | Limit |
