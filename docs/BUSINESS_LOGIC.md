@@ -33,8 +33,10 @@ A single user can be a customer everywhere and a member (with different roles) o
 | Refund payments | ✔ | ✔ | ✘ |
 
 Invariant: a business always has **at least one OWNER** (the last owner cannot be demoted or removed).
+*Implemented* for business settings and membership management (`app/api/deps.py::require_role`);
+the remaining rows are implemented with their features.
 
-## 2. Business registration
+## 2. Business registration — *Implemented* (`app/modules/businesses/service.py::create_business`, tests in `test_businesses.py`)
 1. Authenticated user submits name, timezone, address, contact details.
 2. Validate timezone against `zoneinfo.available_timezones()`; generate a unique slug.
 3. **One transaction:** insert `businesses` (status `ACTIVE`) + insert `business_members` (role `OWNER`).

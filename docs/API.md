@@ -1,8 +1,8 @@
 # API
 
-> **Status: DESIGN (proposed, not yet implemented).** No endpoints exist yet. The live, authoritative
-> reference will be FastAPI's OpenAPI docs at `/docs` once the backend runs. When an endpoint is
-> implemented, move it to the ✔ state in the tables below.
+> **Status:** the *Phase* column shows `✔ n` for implemented endpoints and `n` for planned ones.
+> The live, authoritative reference is FastAPI's OpenAPI UI at `/docs`
+> (schema: `/api/v1/openapi.json`; the frontend generates its types from it).
 
 ## 1. Conventions
 
@@ -48,33 +48,33 @@
 | 429 `RATE_LIMITED` | with `Retry-After` header |
 | 500 `INTERNAL_ERROR` | no internal details exposed |
 
-## 2. Endpoints (planned)
+## 2. Endpoints
 
 Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum business role (STAFF/ADMIN/OWNER) · **C** owning customer.
-"RL" = rate limited.
+"RL" = rate limited (rate limiting itself lands in Phase 5).
 
 ### Health
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
-| GET | `/health` | — | liveness | 1 |
-| GET | `/health/ready` | — | DB + Redis reachability | 1 |
+| GET | `/health` | — | liveness | ✔ 1 |
+| GET | `/health/ready` | — | DB + Redis reachability | ✔ 1 |
 
 ### Auth & profile
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
-| POST | `/auth/register` | — RL | create account → 201 user | 2 |
-| POST | `/auth/login` | — RL | → access token in body, refresh cookie | 2 |
-| POST | `/auth/refresh` | cookie | rotate refresh token, new access token | 2 |
-| POST | `/auth/logout` | cookie | revoke refresh-token family, clear cookie → 204 | 2 |
-| GET / PATCH | `/users/me` | U | view / update profile | 2 |
-| POST | `/users/me/password` | U | change password (revokes all refresh tokens) | 2 |
-| GET | `/users/me/businesses` | U | businesses I belong to, with my role | 2 |
+| POST | `/auth/register` | — RL | create account → 201 user | ✔ 2 |
+| POST | `/auth/login` | — RL | → access token in body, refresh cookie | ✔ 2 |
+| POST | `/auth/refresh` | cookie | rotate refresh token, new access token | ✔ 2 |
+| POST | `/auth/logout` | cookie | revoke refresh-token family, clear cookie → 204 | ✔ 2 |
+| GET / PATCH | `/users/me` | U | view / update profile | ✔ 2 |
+| POST | `/users/me/password` | U | change password (revokes all refresh tokens) | ✔ 2 |
+| GET | `/users/me/businesses` | U | businesses I belong to, with my role | ✔ 2 |
 
 ### Public (discovery & booking support) — cached, no auth
 | Method | Path | Purpose | Phase |
 |---|---|---|---|
-| GET | `/public/businesses?q=&city=` | discover active businesses (paginated) | 2 |
-| GET | `/public/businesses/{business_id}` | public profile | 2 |
+| GET | `/public/businesses?q=&city=` | discover active businesses (paginated) | ✔ 2 |
+| GET | `/public/businesses/{business_id}` | public profile | ✔ 2 |
 | GET | `/public/businesses/{business_id}/services` | active services | 3 |
 | GET | `/public/businesses/{business_id}/employees?service_id=` | active employees (optionally eligible for a service) | 3 |
 | GET | `/public/businesses/{business_id}/availability?service_id=&employee_id=&date_from=&days=` | available slots (RL) | 4 |
@@ -82,11 +82,11 @@ Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum
 ### Business management
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
-| POST | `/businesses` | U | create business; caller becomes OWNER | 2 |
-| GET | `/businesses/{business_id}` | S | full business incl. settings | 2 |
-| PATCH | `/businesses/{business_id}` | A | update profile/settings/status | 2 |
-| GET | `/businesses/{business_id}/members` | A | list members | 2 |
-| PATCH / DELETE | `/businesses/{business_id}/members/{member_id}` | O | change role / remove (last owner protected) | 2 |
+| POST | `/businesses` | U | create business; caller becomes OWNER | ✔ 2 |
+| GET | `/businesses/{business_id}` | S | full business incl. settings | ✔ 2 |
+| PATCH | `/businesses/{business_id}` | A | update profile/settings/status | ✔ 2 |
+| GET | `/businesses/{business_id}/members` | A | list members | ✔ 2 |
+| PATCH / DELETE | `/businesses/{business_id}/members/{member_id}` | O | change role / remove (last owner protected) | ✔ 2 |
 | POST / GET | `/businesses/{business_id}/invitations` | A | invite / list | 3 |
 | DELETE | `/businesses/{business_id}/invitations/{invitation_id}` | A | revoke | 3 |
 | POST | `/invitations/accept` | U | accept with token | 3 |

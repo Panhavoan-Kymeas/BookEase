@@ -1,7 +1,7 @@
 # Testing
 
-> **Status: DESIGN (proposed).** No tests exist yet. Update the coverage table at the bottom as
-> tests are written; a feature is only "done" in PROJECT_CONTEXT.md when its tests pass.
+> **Status:** infrastructure implemented (Phase 1). The scenario table in §3 tracks coverage; a
+> feature is only "done" in PROJECT_CONTEXT.md when its tests pass.
 
 ## 1. Strategy
 
@@ -28,27 +28,28 @@ PostgreSQL-specific and are exactly what must be tested.
   really overlap.
 - **Redis:** dedicated logical DB (e.g. 15), flushed per test. "Redis unavailable" tests point the
   client at a closed port.
-- **Time:** the code takes "now" from an injectable clock (`app/core/clock.py`); tests freeze it
+- **Time:** code calls `clock.now()` (`app/core/clock.py`); tests `monkeypatch` that function
   rather than patching `datetime` globally.
-- **Factories:** small helper functions in `tests/factories.py` (no extra library unless it clearly
-  pays off).
+- **Password hashing:** an autouse fixture swaps in minimal Argon2 parameters so tests stay fast.
+- **Factories:** `tests/factories.py` inserts users/businesses/memberships directly and builds
+  `auth_headers(user)` from a real signed token.
 - **N+1 detection:** a fixture counts statements via SQLAlchemy's `before_cursor_execute` event;
   tests assert the count is constant when the number of returned rows grows (e.g. 2 vs 20
   appointments). Relationships use `lazy="raise"`, so unplanned lazy loads fail immediately.
 
 ## 3. Required scenarios (from the brief)
 
-| Area | Scenario | Status |
+| Area | Scenario | Status / test |
 |---|---|---|
-| Auth | successful registration | ☐ |
-| Auth | duplicate email registration | ☐ |
-| Auth | successful login | ☐ |
-| Auth | invalid credentials | ☐ |
-| Auth | expired access token | ☐ |
-| Auth | unauthorized request (no / malformed token) | ☐ |
-| Auth | refresh rotation, reuse detection, logout revocation | ☐ |
-| Tenancy | non-member cannot access a business | ☐ |
-| Tenancy | STAFF cannot perform OWNER/ADMIN operations | ☐ |
+| Auth | successful registration | ☑ `test_auth.py::test_register_success` |
+| Auth | duplicate email registration | ☑ `test_register_duplicate_email_is_case_insensitive` |
+| Auth | successful login | ☑ `test_login_success_sets_http_only_refresh_cookie` |
+| Auth | invalid credentials | ☑ `test_login_invalid_credentials_are_indistinguishable` |
+| Auth | expired access token | ☑ `test_expired_token_is_unauthorized` |
+| Auth | unauthorized request (no / malformed token) | ☑ `test_missing_token…, test_malformed_token…` |
+| Auth | refresh rotation, reuse detection, logout revocation | ☑ `test_refresh_rotates_token, test_refresh_token_reuse_revokes_whole_family, test_logout_revokes_refresh_token` |
+| Tenancy | non-member cannot access a business | ☑ `test_businesses.py::test_view_business_requires_membership` |
+| Tenancy | STAFF cannot perform OWNER/ADMIN operations | ☑ `test_update_settings_requires_admin, test_only_owner_changes_roles, test_members_list_requires_admin` |
 | Tenancy | business data isolated (resource ids of another business → 404) | ☐ |
 | Tenancy | cross-business appointment access rejected | ☐ |
 | Booking | successful booking | ☐ |
@@ -67,13 +68,22 @@ PostgreSQL-specific and are exactly what must be tested.
 | Concurrency | simultaneous auto-assign bookings → distinct employees | ☐ |
 | Concurrency | concurrent duplicate idempotency key → one appointment | ☐ |
 | Concurrency | concurrent payments for one appointment → one SUCCEEDED | ☐ |
-| Performance | pagination (limits, totals, ordering) | ☐ |
+| Performance | pagination (limits, totals, ordering) | ☑ `test_public_listing_pagination (more per list endpoint later)` |
 | Performance | query count constant for appointment lists and availability | ☐ |
 | Jobs | notification sent once under duplicate task execution; retry → FAILED after max attempts | ☐ |
 | Caching | cache hit/miss, invalidation after updates, fail-open when Redis is down | ☐ |
 | Rate limiting | 429 + `Retry-After` after limit | ☐ |
 
-## 4. Running tests (available after Phase 1)
+### Additional coverage so far
+- Error envelope, request ids, no leakage of internals or submitted values (`test_error_handling.py`)
+- Health/readiness incl. DB and Redis outages (`test_health.py`)
+- Migrations: at head, `btree_gist` installed, models == migrations, downgrade/upgrade (`test_migrations.py`)
+- Settings validation, JSON log formatting (`tests/unit/`)
+- Tenant scoping of member ids, role change effective immediately, last-owner protection,
+  public listing hides inactive businesses and settings, LIKE-wildcard escaping (`test_businesses.py`)
+- Profile update, password change revokes sessions (`test_users.py`)
+
+## 4. Running tests
 
 ```bash
 # inside Docker (recommended)

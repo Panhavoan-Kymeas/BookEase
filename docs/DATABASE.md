@@ -1,9 +1,9 @@
 # Database Design
 
-> **Status: DESIGN (proposed, not yet implemented).** No models or migrations exist yet.
-> Tables are created in the phase noted next to each one. When a table is implemented, change its
-> status marker, keep this document in sync with the SQLAlchemy models and Alembic migrations, and
-> update the ER diagram in [../PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md#database-design).
+> **Status:** each table heading shows `[✔ migration]` once implemented or `[Phase n]` while planned.
+> Keep this document in sync with the SQLAlchemy models (`backend/app/modules/*/models.py`) and
+> Alembic migrations, and update the ER diagram in
+> [../PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md#4-database-design).
 
 ## 1. Conventions
 
@@ -18,7 +18,7 @@
 | Emails | Normalized to lower case in the application before storage; unique index on the column | Avoids the `citext` extension while still guaranteeing case-insensitive uniqueness. |
 | Weekdays | `SMALLINT` 1–7, ISO (1 = Monday), matches Python `date.isoweekday()` | |
 | Naming | snake_case, plural table names; constraint names follow a SQLAlchemy `naming_convention` so Alembic migrations are deterministic | |
-| Extensions | `btree_gist` (needed for the appointment exclusion constraint) | |
+| Extensions | `btree_gist` (needed for the appointment exclusion constraint) — migration `0001` | |
 
 ### Cascade policy
 
@@ -39,7 +39,7 @@ and whose service belongs to business B. Each referenced table therefore has a
 
 Phase in brackets = when the table is planned to be introduced.
 
-### users  [Phase 2]
+### users  [✔ 0002]
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
@@ -50,7 +50,7 @@ Phase in brackets = when the table is planned to be introduced.
 | is_active | bool default true | |
 | created_at, updated_at | timestamptz | |
 
-### refresh_tokens  [Phase 2] *(additional table)*
+### refresh_tokens  [✔ 0002] *(additional table)*
 Opaque refresh tokens are stored **hashed** so a database leak does not leak usable tokens.
 
 | Column | Type | Notes |
@@ -66,7 +66,7 @@ Opaque refresh tokens are stored **hashed** so a database leak does not leak usa
 
 Indexes: `UNIQUE(token_hash)`, `(user_id)`, `(family_id)`.
 
-### businesses  [Phase 2]
+### businesses  [✔ 0002]
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
@@ -78,6 +78,7 @@ Indexes: `UNIQUE(token_hash)`, `(user_id)`, `(family_id)`.
 | timezone | varchar(64) | IANA name |
 | currency | char(3) default 'USD' | |
 | status | varchar CHECK in (`ACTIVE`, `INACTIVE`) | only `ACTIVE` businesses are publicly visible / bookable |
+| *(checks)* | | `currency ~ '^[A-Z]{3}$'` plus the range checks listed per column |
 | booking_min_notice_minutes | int default 60, CHECK ≥ 0 | |
 | booking_max_advance_days | int default 60, CHECK 1–365 | |
 | slot_interval_minutes | int default 15, CHECK in (5,10,15,20,30,60) | granularity of offered start times |
@@ -85,7 +86,7 @@ Indexes: `UNIQUE(token_hash)`, `(user_id)`, `(family_id)`.
 | auto_confirm_bookings | bool default true | true → new bookings are `CONFIRMED`, false → `PENDING` |
 | created_at, updated_at | timestamptz | |
 
-### business_members  [Phase 2]
+### business_members  [✔ 0002]
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |

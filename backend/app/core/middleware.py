@@ -66,6 +66,8 @@ class RequestContextMiddleware:
                     "path": scope["path"],  # path only: query strings may contain personal data
                     "status": status_code,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 2),
+                    # Set by the auth dependency (request.state shares scope["state"]).
+                    "user_id": scope.get("state", {}).get("user_id"),
                 },
             )
             request_id_ctx.reset(token)

@@ -3,11 +3,11 @@
 > **Start here.** This is the central, always-current description of the project: what it is, how it
 > is built, and exactly what state it is in. Detailed documents live in [`docs/`](docs/).
 >
-> **Current state (2026-11-18): Phase 1 (foundation) complete.** The Docker Compose stack runs
-> (API, worker, beat, PostgreSQL, Redis, frontend, Mailpit); the API has configuration, structured
-> logging, the error envelope and health checks; Alembic and the PostgreSQL test infrastructure are
-> in place. **No business features exist yet** — design sections below are *proposed* until the
-> status table (§10) marks them done.
+> **Current state (2026-11-18): Phase 2 (auth & multi-tenancy) complete.** Users can register,
+> log in (JWT + rotating refresh cookie), manage their profile, create businesses, and manage
+> members with OWNER/ADMIN/STAFF roles; anonymous visitors can discover businesses. The React app
+> has auth, discovery, and a business dashboard (overview, settings, members). Employees, services,
+> schedules and booking are **not implemented yet** — see the status table (§10).
 
 ## Documentation map
 
@@ -290,20 +290,21 @@ BookEase/
 │   ├── app/
 │   │   ├── main.py               # create_app(): middleware, exception handlers, routers
 │   │   ├── core/                 # config, database (Base, get_db), redis, logging, errors, middleware
-│   │   ├── api/                  # v1 router aggregation, health endpoints (deps.py from Phase 2)
-│   │   ├── modules/              # domain modules (added from Phase 2)
+│   │   ├── api/                  # v1 router aggregation, health, deps.py (current user, require_role)
+│   │   ├── modules/              # domain modules: auth, users, businesses (router/schemas/service/models)
 │   │   ├── db/models.py          # imports all models for Alembic metadata
 │   │   └── worker/celery_app.py  # Celery app, reliability settings, beat schedule
-│   └── tests/                    # conftest (PostgreSQL fixtures), helpers, unit/, integration/
+│   └── tests/                    # conftest (PostgreSQL fixtures), factories, helpers, unit/, integration/
 └── frontend/
     ├── package.json, pnpm-lock.yaml, vite.config.ts (dev proxy /api), tsconfig.json, eslint.config.js
     └── src/
         ├── main.tsx, router.tsx  # providers and route tree
-        ├── api/                  # fetch client + ApiError normalization, endpoint functions
-        ├── lib/                  # query client defaults, query keys
-        ├── components/           # ui/ (Button, Spinner, ErrorState), layout/
-        ├── features/             # feature folders (system status so far)
-        └── pages/                # top-level pages (home, 404, route error)
+        ├── api/                  # client (auth + refresh), errors, generated schema.d.ts, types, per-resource modules
+        ├── auth/                 # tokenStore, AuthContext/useAuth, AuthProvider, RequireAuth guard
+        ├── lib/                  # query client defaults, query keys, form helpers
+        ├── components/           # ui/ (fields, Button, Card, Pagination, states…), layout/
+        ├── features/             # account/, discovery/, dashboard/, system/ (hooks + pages per feature)
+        └── pages/                # generic pages (404, route error, status)
 ```
 
 Target layout for the remaining modules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -335,7 +336,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 |---|---|---|---|
 | 0 Design | requirements review, architecture, DB/API design, docs skeleton | design approved | ☑ |
 | 1 Foundation | repo structure; FastAPI app factory, config, logging, error envelope, health checks; SQLAlchemy + Alembic (btree_gist migration); React/Vite/Tailwind/Router/Query shell; Docker Compose (db, redis, api, worker, beat, frontend, mailpit); pytest infrastructure on PostgreSQL; ruff/eslint | `docker compose up` works; `/health/ready` green; pytest + lint pass | ☑ |
-| 2 Auth & tenancy | users, register/login/refresh/logout, profile; businesses, memberships, RBAC deps, tenant isolation; public business discovery; frontend auth + business creation | auth & tenancy tests in TESTING.md pass | ☐ |
+| 2 Auth & tenancy | users, register/login/refresh/logout, profile; businesses, memberships, RBAC deps, tenant isolation; public business discovery; frontend auth + business creation | auth & tenancy tests in TESTING.md pass | ☑ |
 | 3 Business management | employees, invitations, services, assignments, working hours, breaks, exceptions; dashboard pages for these | CRUD + permission tests pass | ☐ |
 | 4 Appointments | availability engine + endpoint, booking (specific/auto), exclusion constraint, transitions, cancel, reschedule, history, customers; booking wizard + customer pages | booking + concurrency tests pass | ☐ |
 | 5 Engineering | idempotency, Redis caching + invalidation, rate limiting, Celery notifications/reminders/cleanup, index verification with EXPLAIN ANALYZE, N+1 tests | related tests pass; EXPLAIN findings documented | ☐ |
@@ -345,19 +346,29 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 ### Completed
 - ☑ Requirements captured (`docs/REQUIREMENTS.md`)
 - ☑ Design documentation (all `docs/*.md`)
+- ☑ **Phase 2 auth & tenancy:** registration (normalized email, Argon2id), login with uniform
+  failure responses, 15-min JWT access tokens, rotating opaque refresh tokens in an HttpOnly
+  SameSite=Strict cookie with reuse detection (family revocation), logout, profile + password
+  change (revokes sessions); businesses with settings and slug generation; memberships with
+  `require_role` RBAC dependency (roles read per request), last-owner protection under row lock;
+  public discovery with search/city filter/pagination; frontend auth provider (in-memory token,
+  single-flight refresh), login/register/account pages, discovery + public profile, dashboard with
+  overview/settings/members. Migration `0002`.
 - ☑ **Phase 1 foundation:** Compose stack (7 services, health-checked DB/Redis); settings with
   secret validation; JSON logging with request ids; error envelope + last-resort 500 handler that
   never leaks internals; `/health` and `/health/ready`; SQLAlchemy engine/session/Base with naming
   convention; Alembic with migration `0001` (`btree_gist`); Celery worker + beat with reliability
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
-  API client, error normalization and a live system-status widget. 27 backend tests passing.
+  API client, error normalization and a live system-status widget.
+- Test suite: **80 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
 - (none)
 
 ### Pending
-- Phases 2–7.
+- Phases 3–7. Rate limiting on login/register (marked RL in API.md) arrives in Phase 5.
+- Invitations (Phase 3) — until then members can only be added by creating the business.
 
 ### Known bugs
 - (none known)
@@ -369,6 +380,10 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 - Starlette deprecates `httpx` for its TestClient in favour of `httpx2`; the switch was deferred
   until that package's provenance is verified (tests currently emit one deprecation warning).
 - Docker images are development images (dev dependencies, `--reload`); no production image yet.
+- Frontend bundle is a single chunk (> 500 kB warning); route-level lazy loading planned in Phase 7.
+- Concurrent refresh from two browser tabs can trip reuse detection and log the user out
+  (see ENGINEERING_DECISIONS.md D6).
+- No frontend automated tests yet (only typecheck/lint/build); backend tests cover the API.
 
 ### Decisions confirmed by the project owner (2026-11-18)
 - D1 sync SQLAlchemy · D5 `/public/...` prefix for unauthenticated reads · booking requires an

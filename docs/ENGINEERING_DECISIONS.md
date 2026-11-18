@@ -36,10 +36,10 @@ One session per request (FastAPI dependency). **Service functions own the transa
 Side-effects that must only happen if data was persisted (Celery enqueue, cache invalidation) run
 **after** commit.
 
-### D4. UUID primary keys, VARCHAR+CHECK enums, NUMERIC money — *Proposed*
+### D4. UUID primary keys, VARCHAR+CHECK enums, NUMERIC money — *Accepted*
 See [DATABASE.md §1](DATABASE.md#1-conventions).
 
-### D5. Public vs. management API split — *Proposed*
+### D5. Public vs. management API split — *Accepted*
 Unauthenticated read endpoints live under `/api/v1/public/businesses/...`; authenticated
 management endpoints under `/api/v1/businesses/{business_id}/...`.
 - **Why:** they differ in authentication, response shape (public views hide inactive records and
@@ -48,13 +48,19 @@ management endpoints under `/api/v1/businesses/{business_id}/...`.
 - **Trade-off:** deviates from the example paths in the brief (`GET /businesses/{id}/availability`
   becomes `GET /public/businesses/{id}/availability`).
 
-### D6. Token storage on the frontend — *Proposed*
+### D6. Token storage on the frontend — *Accepted*
 Access token kept **in memory** only; refresh token in an `HttpOnly; Secure; SameSite=Strict` cookie
 scoped to `/api/v1/auth`. The SPA is served same-origin (Vite proxy in dev), so the cookie works
 without CORS credentials.
 - **Why:** an XSS bug cannot read the refresh token; `SameSite=Strict` + path scoping makes CSRF on
   the refresh endpoint ineffective (it only returns a token to same-origin JS).
 - **Alternative:** both tokens in `localStorage` — simpler but exposes long-lived credentials to XSS.
+- **Implementation:** `frontend/src/auth/tokenStore.ts`, `frontend/src/api/client.ts` (one retry
+  after a **single-flight** refresh: concurrent 401s share one refresh call, which matters because
+  refresh tokens rotate), `frontend/src/auth/AuthProvider.tsx` (restores the session on load).
+- **Known limitation:** two *browser tabs* refreshing at the same moment can race — the slower tab
+  presents an already-rotated token, which reuse detection treats as theft, logging the user out.
+  Acceptable for this project; a short grace period for the immediately-previous token would fix it.
 
 ### D7. Development email backend — *Accepted*
 `EMAIL_BACKEND=console|smtp`. Docker Compose includes **Mailpit** (`axllent/mailpit`, SMTP catcher
@@ -77,16 +83,17 @@ the SMTP settings.
 - SQLAlchemy is on the **2.1** line, which keeps the 2.0-style API required by the brief.
 - Upgrades are deliberate: one change updating the lockfile + running the full test suite.
 
-### D9. Frontend libraries — *Proposed*
+### D9. Frontend libraries — *Accepted*
 React + TypeScript + Vite + React Router + TanStack Query + Tailwind CSS (as required). Additional,
 each with a concrete reason:
 - `react-hook-form` + `zod` — form state and client-side validation with typed schemas.
 - `openapi-typescript` (dev) — generates TS types from the FastAPI OpenAPI schema so API types are
   never hand-duplicated.
-- `date-fns` + `date-fns-tz` — date arithmetic and rendering times in the **business** timezone.
+- `date-fns` + `date-fns-tz` — date arithmetic and rendering times in the **business** timezone
+  *(to be added with the booking UI in Phase 4).*
 - No component library: a handful of small Tailwind components in `src/components/ui/`.
 
-### D10. No PostgreSQL Row-Level Security — *Proposed*
+### D10. No PostgreSQL Row-Level Security — *Accepted*
 Tenant isolation is enforced by (a) membership dependencies on every business route, (b) every query
 filtering by `business_id`, (c) composite foreign keys preventing cross-tenant references.
 RLS would add defense in depth but complicates pooled connections (per-request `SET` of tenant
@@ -237,3 +244,24 @@ not from isolation level.
 - `AppError` hierarchy (`NotFound`, `Forbidden`, `Conflict`, `BusinessRuleViolation`, …) mapped by
   central exception handlers to the standard error envelope (see API.md). Unhandled exceptions →
   `500 INTERNAL_ERROR` with no internal details; full traceback only in server logs.
+
+---
+
+## Part C — Smaller decisions recorded during implementation
+
+- **Argon2id via `argon2-cffi`** (library defaults, RFC 9106 low-memory profile); hashes are
+  upgraded transparently on login when parameters change (`check_needs_rehash`). Login verifies
+  against a dummy hash when the email is unknown so timing does not reveal registered emails.
+- **Opaque refresh tokens, not JWTs:** they must be revocable and are looked up in the DB anyway;
+  stored as SHA-256 (fast hashing is fine for 256-bit random values, unlike passwords).
+- **Roles are never embedded in the JWT** — `require_role` reads `business_members` per request
+  (one indexed query) so demotion/removal is effective immediately (tested).
+- **403 vs 404 for businesses:** non-members get `403` for an existing business (businesses are
+  public anyway); resources *inside* a business (members, later employees, appointments) from
+  another tenant return `404`.
+- **Last-owner rule** is enforced with `SELECT … FOR UPDATE` on the business row, serializing
+  concurrent membership changes so two owners cannot demote each other simultaneously.
+- **Slugs:** ASCII-folded from the name; on collision a random 6-hex suffix is appended, with a
+  retry if a concurrent insert wins the unique constraint.
+- **Comma-separated list settings** (`CORS_ORIGINS`, `TRUSTED_PROXIES`) instead of JSON for
+  readable `.env` files.

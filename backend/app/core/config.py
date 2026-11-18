@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     secret_key: SecretStr
     access_token_ttl_minutes: int = Field(default=15, ge=1, le=60)
     refresh_token_ttl_days: int = Field(default=14, ge=1, le=90)
+    refresh_cookie_secure: bool = True
 
     # Infrastructure
     database_url: str

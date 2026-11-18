@@ -8,15 +8,19 @@ afterwards; service-level `commit()` calls only release a SAVEPOINT (see docs/TE
 import os
 
 os.environ["ENVIRONMENT"] = "test"  # must be set before the app's settings are first loaded
+# The test client talks plain http://testserver, which would drop a Secure cookie.
+os.environ["REFRESH_COOKIE_SECURE"] = "false"
 
 from collections.abc import Iterator
 
 import pytest
 from alembic import command
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import Session
 
+from app.core import security
 from app.core.config import get_settings
 from app.core.database import get_db
 from app.main import app
@@ -72,3 +76,11 @@ def client(db_session: Session) -> Iterator[TestClient]:
             yield test_client
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def fast_password_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Production Argon2 parameters are deliberately slow; tests use the cheapest valid ones."""
+    monkeypatch.setattr(
+        security, "_hasher", PasswordHasher(time_cost=1, memory_cost=8, parallelism=1)
+    )
