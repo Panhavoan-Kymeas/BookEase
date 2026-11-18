@@ -7,6 +7,7 @@ from app.modules.appointments.router import business_router as business_appointm
 from app.modules.appointments.router import router as appointments_router
 from app.modules.auth.router import router as auth_router
 from app.modules.availability.router import public_router as public_availability_router
+from app.modules.availability.router import router as availability_router
 from app.modules.businesses.router import invitations_router
 from app.modules.businesses.router import public_router as public_business_router
 from app.modules.businesses.router import router as business_router
@@ -31,6 +32,7 @@ for router in (
     employee_router,
     service_router,
     schedule_router,
+    availability_router,
     appointments_router,
     business_appointments_router,
     customers_router,

@@ -34,6 +34,9 @@ export const appointmentsApi = {
     apiRequest<Availability>(`/public/businesses/${businessId}/availability${toQuery(q)}`, {
       auth: false,
     }),
+  /** Staff view: no online minimum notice (walk-ins), so it matches what staff booking accepts. */
+  staffAvailability: (businessId: string, q: AvailabilityQuery) =>
+    apiRequest<Availability>(`/businesses/${businessId}/availability${toQuery(q)}`),
   /** `idempotencyKey` must stay the same when retrying the same booking (double click, retry). */
   book: (data: AppointmentCreate, idempotencyKey: string) =>
     apiRequest<Appointment>("/appointments", {

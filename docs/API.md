@@ -117,6 +117,7 @@ IP; register 10/hour per IP; availability 60/min per IP; booking 10/min per user
 | PATCH | `/appointments/{appointment_id}/status` | S(own)/A | confirm / complete / no-show | ✔ 4 |
 | GET | `/appointments/{appointment_id}/events` | C or S | audit trail | ✔ 4 |
 | GET | `/businesses/{business_id}/appointments?date_from=&date_to=&employee_id=&status=&customer_id=&sort=` | S | business appointment list / calendar feed | ✔ 4 |
+| GET | `/businesses/{business_id}/availability?service_id=&employee_id=&date_from=&days=` | S | slots for booking on behalf: no online minimum notice, not cached | ✔ 7 |
 | POST | `/businesses/{business_id}/appointments` | S | book on behalf of a customer record (STAFF: own calendar only; always CONFIRMED; optional `Idempotency-Key`) | ✔ 6 |
 
 ### Customers

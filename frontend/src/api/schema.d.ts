@@ -507,6 +507,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/businesses/{business_id}/availability": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Staff Availability
+     * @description Slots for booking on behalf of a customer: no minimum notice (walk-ins), never cached.
+     */
+    get: operations["get_staff_availability_api_v1_businesses__business_id__availability_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/appointments": {
     parameters: {
       query?: never;
@@ -3221,6 +3241,42 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ScheduleDay"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_staff_availability_api_v1_businesses__business_id__availability_get: {
+    parameters: {
+      query: {
+        service_id: string;
+        employee_id?: string | null;
+        date_from?: string | null;
+        days?: number;
+      };
+      header?: never;
+      path: {
+        business_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AvailabilityRead"];
         };
       };
       /** @description Validation Error */

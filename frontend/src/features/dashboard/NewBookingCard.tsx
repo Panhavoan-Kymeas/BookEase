@@ -237,6 +237,7 @@ export function NewBookingCard({ onClose }: { onClose: () => void }) {
             employeeId={effectiveEmployee || undefined}
             selected={slot}
             onSelect={setSlot}
+            staff
           />
         )}
         {customer && slot && (

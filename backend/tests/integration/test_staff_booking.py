@@ -116,6 +116,31 @@ def test_staff_booking_skips_online_minimum_notice(client: TestClient, shop: dic
     assert past.status_code == 422 and past.json()["error"]["code"] == "OUTSIDE_BOOKING_WINDOW"
 
 
+def test_staff_availability_offers_slots_inside_the_online_notice(client: TestClient, shop: dict):
+    CLOCK["now"] = at(9, 50)  # online notice is 60 minutes
+    params = {"service_id": str(shop["service"].id), "date_from": "2026-12-07", "days": 1}
+    biz = shop["business"].id
+
+    def starts(url: str, who: str | None = None) -> list[str]:
+        headers = auth_headers(shop[who]) if who else {}
+        response = client.get(url, params=params, headers=headers)
+        assert response.status_code == 200, response.text
+        return [s["start_at"] for s in response.json()["slots"]]
+
+    public = starts(f"/api/v1/public/businesses/{biz}/availability")
+    staff = starts(f"/api/v1/businesses/{biz}/availability", "staff")
+    ten = at(10).isoformat().replace("+00:00", "Z")
+    assert ten not in public and ten in staff  # walk-in slot only for staff
+    assert all(s >= at(9, 50).isoformat().replace("+00:00", "Z") for s in staff)  # nothing past
+    assert set(public) <= set(staff)
+    for who, code in (("outsider", 403), (None, 401)):
+        headers = auth_headers(shop[who]) if who else {}
+        response = client.get(
+            f"/api/v1/businesses/{biz}/availability", params=params, headers=headers
+        )
+        assert response.status_code == code
+
+
 def test_customer_of_another_business_is_404(client: TestClient, shop: dict):
     response = book_for(client, shop, "admin", str(uuid.uuid4()), at(10))
     assert response.status_code == 404

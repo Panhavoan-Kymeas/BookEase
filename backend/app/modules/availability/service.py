@@ -147,6 +147,21 @@ def get_availability(
     days: int,
 ) -> tuple[Business, list[Slot], date]:
     business = get_public_business(db, business_id)  # 404 unless ACTIVE
+    slots, first_day = compute_availability(db, business, service_id, employee_id, date_from, days)
+    return business, slots, first_day
+
+
+def compute_availability(
+    db: Session,
+    business: Business,
+    service_id: uuid.UUID,
+    employee_id: uuid.UUID | None,
+    date_from: date | None,
+    days: int,
+    min_notice: bool = True,
+) -> tuple[list[Slot], date]:
+    """Free slots. min_notice=False is the staff view: any future slot, like staff booking."""
+    business_id = business.id
     service = get_bookable_service(db, business_id, service_id)
     if not 1 <= days <= MAX_DAYS:
         raise BusinessRuleError(f"days must be between 1 and {MAX_DAYS}.", code="INVALID_RANGE")
@@ -164,6 +179,8 @@ def get_availability(
     last_day = first_day + timedelta(days=days - 1)
     data = load_schedule_data(db, business, employees, first_day, last_day)
     earliest, latest = booking_window(business)
+    if not min_notice:
+        earliest = clock.now()
     slots = compute_slots(
         data,
         employees,
@@ -175,7 +192,37 @@ def get_availability(
         earliest,
         latest,
     )
-    return business, slots, first_day
+    return slots, first_day
+
+
+def staff_availability(
+    db: Session,
+    business: Business,
+    service_id: uuid.UUID,
+    employee_id: uuid.UUID | None,
+    date_from: date | None,
+    days: int,
+) -> AvailabilityRead:
+    """For business members booking on behalf of a customer: no minimum notice, not cached."""
+    slots, first_day = compute_availability(
+        db, business, service_id, employee_id, date_from, days, min_notice=False
+    )
+    return _read(business, service_id, first_day, days, slots)
+
+
+def _read(
+    business: Business, service_id: uuid.UUID, first_day: date, days: int, slots: list[Slot]
+) -> AvailabilityRead:
+    return AvailabilityRead(
+        service_id=service_id,
+        timezone=business.timezone,
+        date_from=first_day,
+        days=days,
+        slots=[
+            SlotRead(start_at=s.start_at, end_at=s.end_at, employee_ids=list(s.employee_ids))
+            for s in slots
+        ],
+    )
 
 
 CACHE_TTL_SECONDS = 60
@@ -200,16 +247,7 @@ def get_availability_cached(
     _, slots, first_day = get_availability(
         db, business_id, service_id, employee_id, first_day, days
     )
-    result = AvailabilityRead(
-        service_id=service_id,
-        timezone=business.timezone,
-        date_from=first_day,
-        days=days,
-        slots=[
-            SlotRead(start_at=s.start_at, end_at=s.end_at, employee_ids=list(s.employee_ids))
-            for s in slots
-        ],
-    )
+    result = _read(business, service_id, first_day, days, slots)
     cache.set_json(key, result.model_dump(mode="json"), CACHE_TTL_SECONDS)
     return result
 

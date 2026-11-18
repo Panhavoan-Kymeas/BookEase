@@ -411,6 +411,8 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 - Test suite: **221 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
+- ◐ **Phase 7 refinement:** staff availability without minimum notice
+  (`GET /businesses/{id}/availability`, used by "New booking") done.
 
 ### Pending
 - Phase 7 (security review, frontend tests, demo seed data, README/docs polish).
@@ -419,9 +421,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 - (none known)
 
 ### Open issues
-- The staff "New booking" panel picks times from the public availability endpoint, which applies
-  the online minimum notice. The API accepts staff bookings inside that window (walk-ins), but the
-  UI doesn't offer those slots yet. Fix: a staff availability mode without minimum notice.
+- (none)
 
 ### Missing tests
 - Frontend has no automated tests yet (typecheck, lint and build only; flows verified manually

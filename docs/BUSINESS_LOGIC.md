@@ -140,6 +140,10 @@ optional `employee_id`, optional `customer_note`, header `Idempotency-Key`.
     only". ADMIN+ may choose any employee or automatic assignment.
   - The `CREATED` event records `on_behalf: true`; `booked_by_user_id` is the member.
   - Optional `Idempotency-Key` (scope separate from customer booking).
+- `GET /businesses/{id}/availability` (STAFF+) returns slots for this kind of booking: same engine
+  and parameters as the public endpoint, but without the minimum notice (from now on), and not
+  cached (staff need exact, current data). The dashboard "New booking" panel uses it, so the
+  slots it offers are exactly what the booking accepts.
   - The booking email goes to the customer's email if there is one.
 
 ### Automatic employee assignment

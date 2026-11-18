@@ -16,15 +16,32 @@ interface Props {
   employeeId?: string;
   selected: Slot | null;
   onSelect: (slot: Slot) => void;
+  /** Business member booking on behalf of a customer: slots without the online minimum notice. */
+  staff?: boolean;
 }
 
 /** A week of bookable start times, grouped by day in the business timezone. */
-export function SlotPicker({ businessId, serviceId, employeeId, selected, onSelect }: Props) {
+export function SlotPicker({
+  businessId,
+  serviceId,
+  employeeId,
+  selected,
+  onSelect,
+  staff = false,
+}: Props) {
   const [from, setFrom] = useState(todayISO());
+  const fetch = staff ? appointmentsApi.staffAvailability : appointmentsApi.availability;
   const query = useQuery({
-    queryKey: ["availability", businessId, serviceId, employeeId ?? "any", from],
+    queryKey: [
+      "availability",
+      staff ? "staff" : "public",
+      businessId,
+      serviceId,
+      employeeId ?? "any",
+      from,
+    ],
     queryFn: () =>
-      appointmentsApi.availability(businessId, {
+      fetch(businessId, {
         service_id: serviceId,
         employee_id: employeeId,
         date_from: from,
