@@ -16,7 +16,7 @@ settings = get_settings()
 celery_app = Celery(
     "bookease",
     broker=settings.celery_broker_url,
-    include=[],  # task modules are registered here as they are implemented
+    include=["app.modules.idempotency.tasks"],  # task modules are registered here
 )
 
 celery_app.conf.update(
@@ -31,7 +31,12 @@ celery_app.conf.update(
     broker_connection_retry_on_startup=True,
 )
 
-celery_app.conf.beat_schedule = {}  # periodic tasks are added in Phase 5
+celery_app.conf.beat_schedule = {
+    "cleanup-idempotency-records": {
+        "task": "idempotency.cleanup_expired",
+        "schedule": 3600.0,
+    },
+}
 
 
 @celery_setup_logging.connect

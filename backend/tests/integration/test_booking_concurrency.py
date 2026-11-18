@@ -18,6 +18,7 @@ from app.modules.appointments import service as appointments
 from app.modules.appointments.schemas import AppointmentCreate
 from app.modules.businesses.models import Business
 from app.modules.employees.models import Employee, EmployeeService
+from app.modules.idempotency.service import Replay
 from app.modules.schedules.models import EmployeeWorkingHours
 from app.modules.service_catalog.models import Service
 from app.modules.users.models import User
@@ -63,14 +64,16 @@ def committed_shop(engine: Engine, monkeypatch: pytest.MonkeyPatch):
     with engine.begin() as conn:  # this data was really committed: remove it
         conn.execute(
             text(
-                "TRUNCATE appointment_events, appointments, customers, "
+                "TRUNCATE idempotency_records, appointment_events, appointments, customers, "
                 "employee_working_hours, employee_services, employees, services, "
                 "businesses, users CASCADE"
             )
         )
 
 
-def race(engine: Engine, users: list[User], data: AppointmentCreate) -> list[str]:
+def race(
+    engine: Engine, users: list[User], data: AppointmentCreate, key: str | None = None
+) -> list[str]:
     barrier = threading.Barrier(len(users))
     results: list[str] = []
     lock = threading.Lock()
@@ -79,8 +82,11 @@ def race(engine: Engine, users: list[User], data: AppointmentCreate) -> list[str
         with Session(engine, expire_on_commit=False) as db:
             barrier.wait()
             try:
-                booked = appointments.book(db, user, data)
-                outcome = f"booked:{booked.employee.name}"
+                booked = appointments.book(db, user, data, key)
+                if isinstance(booked, Replay):
+                    outcome = f"replayed:{booked.body['employee']['name']}"
+                else:
+                    outcome = f"booked:{booked.employee.name}"
             except ConflictError as error:
                 outcome = error.code
         with lock:
@@ -108,3 +114,19 @@ def test_concurrent_auto_assignment_uses_each_free_employee_once(engine: Engine,
     results = race(engine, users, data)  # 3 customers, 2 employees
     assert results.count("SLOT_UNAVAILABLE") == 1
     assert sorted(r for r in results if r.startswith("booked")) == ["booked:A", "booked:B"]
+
+
+def test_concurrent_duplicate_idempotency_key_creates_one_appointment(
+    engine: Engine, committed_shop
+):
+    """A double click: the same user sends the same request twice at the same time."""
+    business, service, _, users = committed_shop
+    data = AppointmentCreate(business_id=business.id, service_id=service.id, start_at=START)
+    results = race(engine, [users[0], users[0]], data, key="double-click")
+    assert len(results) == 2
+    booked = [r for r in results if r.startswith("booked")]
+    replayed = [r for r in results if r.startswith("replayed")]
+    assert len(booked) == 1 and len(replayed) == 1
+    assert booked[0].split(":")[1] == replayed[0].split(":")[1]  # same appointment
+    with Session(engine) as db:
+        assert db.scalar(text("SELECT count(*) FROM appointments")) == 1

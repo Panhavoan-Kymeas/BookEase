@@ -197,7 +197,7 @@ not from isolation level.
    booking. Mitigation: booking takes `FOR SHARE` on the employee row and schedule edits take
    `FOR UPDATE`, serializing the two.
 
-### Idempotency — *Proposed*
+### Idempotency — *Accepted, implemented* (`app/modules/idempotency/`)
 1. **Problem:** client retries (timeouts, double clicks) of `POST /appointments` must not create
    duplicate bookings.
 2. **Where:** `app/modules/idempotency/`, used by appointment creation (and payment creation).
@@ -213,7 +213,12 @@ not from isolation level.
    - **Expiry:** 24 h (`expires_at`); hourly Celery cleanup deletes expired rows.
 4. **Why:** storing the record in the *same* transaction as the appointment makes "appointment
    created" and "key consumed" atomic — no half states.
-5. **Trade-offs:** only successful (committed) responses are replayed; 4xx business errors are
+5. **Implementation notes:** `response_status`/`response_body` are nullable because the row is
+   inserted before the result exists; they are filled before the same commit, so other
+   transactions never see a pending row. An expired row with the same key is deleted and the key
+   reused. The frontend derives one key per distinct booking choice (service, employee, slot,
+   note), so double clicks and retries reuse it while a changed request gets a new one.
+6. **Trade-offs:** only successful (committed) responses are replayed; 4xx business errors are
    recomputed on retry (they may legitimately change, e.g. the slot was freed).
 
 ### Background jobs — *Proposed*

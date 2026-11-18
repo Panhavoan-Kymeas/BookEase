@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { appointmentsApi } from "../../api/appointments";
@@ -37,15 +37,25 @@ export function BookingPage() {
     queryFn: () => employeesApi.listPublic(businessId, serviceId),
     enabled: Boolean(serviceId),
   });
+  // One key per distinct booking request: repeated submits of the same choice reuse it, so the
+  // server replays the first result instead of booking twice.
+  const idempotencyKey = useMemo(
+    () => crypto.randomUUID(),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- regenerate when the request changes
+    [serviceId, employeeId, slot?.start_at, note],
+  );
   const book = useMutation({
     mutationFn: (start: string) =>
-      appointmentsApi.book({
-        business_id: businessId,
-        service_id: serviceId,
-        start_at: start,
-        employee_id: employeeId || null,
-        customer_note: note || null,
-      }),
+      appointmentsApi.book(
+        {
+          business_id: businessId,
+          service_id: serviceId,
+          start_at: start,
+          employee_id: employeeId || null,
+          customer_note: note || null,
+        },
+        idempotencyKey,
+      ),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["my-appointments"] });
       navigate("/appointments?booked=1");

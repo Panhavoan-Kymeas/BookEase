@@ -32,8 +32,13 @@ export const appointmentsApi = {
     apiRequest<Availability>(`/public/businesses/${businessId}/availability${toQuery(q)}`, {
       auth: false,
     }),
-  book: (data: AppointmentCreate) =>
-    apiRequest<Appointment>("/appointments", { method: "POST", body: data }),
+  /** `idempotencyKey` must stay the same when retrying the same booking (double click, retry). */
+  book: (data: AppointmentCreate, idempotencyKey: string) =>
+    apiRequest<Appointment>("/appointments", {
+      method: "POST",
+      body: data,
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
   mine: (params: { scope: "upcoming" | "past"; limit?: number; offset?: number }) =>
     apiRequest<Page<Appointment>>(`/appointments${toQuery(params)}`),
   get: (id: string) => apiRequest<Appointment>(`/appointments/${id}`),

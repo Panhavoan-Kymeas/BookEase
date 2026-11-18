@@ -327,7 +327,7 @@ Outbox-style table: the row is written in the same transaction as the business c
 
 Index: partial `(scheduled_for) WHERE status = 'PENDING'` — the sweeper's query.
 
-### idempotency_records  [Phase 5]
+### idempotency_records  [✔ 0005]
 | Column | Type | Notes |
 |---|---|---|
 | id | uuid PK | |
@@ -335,8 +335,8 @@ Index: partial `(scheduled_for) WHERE status = 'PENDING'` — the sweeper's quer
 | scope | varchar(100) | operation, e.g. `appointments.create` |
 | key | varchar(255) | client-supplied `Idempotency-Key` |
 | request_hash | char(64) | SHA-256 of the canonicalized request body |
-| response_status | int | |
-| response_body | jsonb | |
+| response_status | int null | NULL only inside the creating transaction |
+| response_body | jsonb null | replayed verbatim |
 | resource_id | uuid null | e.g. created appointment id |
 | created_at | timestamptz | |
 | expires_at | timestamptz | `created_at + 24h` |

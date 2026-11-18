@@ -2,7 +2,8 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Header, Query, status
+from fastapi.responses import JSONResponse
 
 from app.api.deps import CurrentUser, DbSession, StaffContext
 from app.core.pagination import Page, PageParams, page_params
@@ -16,14 +17,31 @@ from app.modules.appointments.schemas import (
     RescheduleRequest,
     StatusUpdate,
 )
+from app.modules.idempotency.service import Replay
 
 router = APIRouter(prefix="/appointments", tags=["appointments"])
 business_router = APIRouter(prefix="/businesses/{business_id}/appointments", tags=["appointments"])
 
 
 @router.post("", response_model=AppointmentRead, status_code=status.HTTP_201_CREATED)
-def book(data: AppointmentCreate, user: CurrentUser, db: DbSession):
-    return service.book(db, user, data)
+def book(
+    data: AppointmentCreate,
+    user: CurrentUser,
+    db: DbSession,
+    idempotency_key: str = Header(
+        ...,
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=255,
+        description="Unique per booking attempt (e.g. a UUID); retries reuse it.",
+    ),
+):
+    result = service.book(db, user, data, idempotency_key)
+    if isinstance(result, Replay):
+        return JSONResponse(
+            result.body, status_code=result.status_code, headers={"Idempotent-Replayed": "true"}
+        )
+    return result
 
 
 @router.get("", response_model=Page[AppointmentRead])

@@ -1,8 +1,9 @@
+import uuid
 from datetime import UTC, datetime, time, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -53,7 +54,7 @@ def shop(db_session: Session, team: dict):
     }
 
 
-def book(client: TestClient, shop: dict, start: datetime, employee=None, user=None):
+def book(client: TestClient, shop: dict, start: datetime, employee=None, user=None, key=None):
     body = {
         "business_id": str(shop["business"].id),
         "service_id": str(shop["service"].id),
@@ -61,9 +62,11 @@ def book(client: TestClient, shop: dict, start: datetime, employee=None, user=No
     }
     if employee is not None:
         body["employee_id"] = str(employee.id)
-    return client.post(
-        "/api/v1/appointments", json=body, headers=auth_headers(user or shop["customer"])
-    )
+    headers = {
+        **auth_headers(user or shop["customer"]),
+        "Idempotency-Key": key or str(uuid.uuid4()),
+    }
+    return client.post("/api/v1/appointments", json=body, headers=headers)
 
 
 # --- Booking -----------------------------------------------------------------------------------
@@ -333,3 +336,52 @@ def test_my_appointments_query_count_is_constant(
     with count_queries() as five:
         assert client.get("/api/v1/appointments", headers=headers).json()["total"] == 5
     assert five.count == one.count
+
+
+# --- Idempotency -------------------------------------------------------------------------------
+
+
+def test_retry_with_same_key_replays_without_second_booking(
+    client: TestClient, db_session: Session, shop: dict
+):
+    first = book(client, shop, at(10), shop["anna"], key="retry-1")
+    again = book(client, shop, at(10), shop["anna"], key="retry-1")
+    assert first.status_code == again.status_code == 201
+    assert again.headers["Idempotent-Replayed"] == "true"
+    assert again.json()["id"] == first.json()["id"]
+    assert first.headers.get("Idempotent-Replayed") is None
+    count = db_session.scalar(select(func.count()).select_from(Appointment))
+    assert count == 1
+
+
+def test_same_key_different_request_is_rejected(client: TestClient, shop: dict):
+    assert book(client, shop, at(10), shop["anna"], key="k").status_code == 201
+    reused = book(client, shop, at(11), shop["anna"], key="k")
+    assert reused.status_code == 422
+    assert reused.json()["error"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+
+
+def test_keys_are_scoped_per_user(client: TestClient, db_session: Session, shop: dict):
+    assert book(client, shop, at(10), shop["anna"], key="shared").status_code == 201
+    other = book(client, shop, at(11), shop["anna"], user=make_user(db_session), key="shared")
+    assert other.status_code == 201 and other.headers.get("Idempotent-Replayed") is None
+
+
+def test_failed_request_does_not_consume_key(client: TestClient, db_session: Session, shop: dict):
+    assert book(client, shop, at(10), shop["anna"], user=make_user(db_session)).status_code == 201
+    failed = book(client, shop, at(10), shop["anna"], key="after-failure")
+    assert failed.status_code == 409
+    retry = book(client, shop, at(11), shop["anna"], key="after-failure")
+    assert retry.status_code == 201  # recomputed, not a replay of the 409
+
+
+def test_idempotency_key_header_is_required(client: TestClient, shop: dict):
+    body = {
+        "business_id": str(shop["business"].id),
+        "service_id": str(shop["service"].id),
+        "start_at": at(10).isoformat(),
+    }
+    response = client.post(
+        "/api/v1/appointments", json=body, headers=auth_headers(shop["customer"])
+    )
+    assert response.status_code == 422

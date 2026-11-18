@@ -45,6 +45,8 @@ from app.modules.businesses.service import get_public_business
 from app.modules.customers import service as customers
 from app.modules.customers.models import Customer
 from app.modules.employees.models import Employee
+from app.modules.idempotency import service as idempotency
+from app.modules.idempotency.models import IdempotencyRecord
 from app.modules.service_catalog.models import Service
 from app.modules.users.models import User
 
@@ -332,7 +334,26 @@ def _event(
 # --- Booking -----------------------------------------------------------------------------------
 
 
-def book(db: Session, user: User, data: AppointmentCreate) -> AppointmentRead:
+BOOKING_SCOPE = "appointments.create"
+
+
+def book(
+    db: Session, user: User, data: AppointmentCreate, idempotency_key: str | None = None
+) -> AppointmentRead | idempotency.Replay:
+    """Returns the new appointment, or a Replay of the first response for a repeated key."""
+    record: IdempotencyRecord | None = None
+    if idempotency_key is not None:
+        claimed = idempotency.claim(
+            db,
+            user.id,
+            BOOKING_SCOPE,
+            idempotency_key,
+            idempotency.request_hash(data.model_dump_json()),
+        )
+        if isinstance(claimed, idempotency.Replay):
+            db.rollback()
+            return claimed
+        record = claimed
     business = get_public_business(db, data.business_id)  # 404 unless ACTIVE
     service = get_bookable_service(db, business.id, data.service_id)
     start_at = data.start_at.astimezone(UTC)
@@ -376,9 +397,12 @@ def book(db: Session, user: User, data: AppointmentCreate) -> AppointmentRead:
             user,
             data={"auto_assigned": data.employee_id is None},
         )
-        db.commit()
+        result = reload(db, appointment.id)
+        if record is not None:
+            idempotency.complete(record, 201, result.model_dump(mode="json"), appointment.id)
+        db.commit()  # appointment, event and consumed key become visible atomically
         log.info("appointment.created", extra={"appointment_id": str(appointment.id)})
-        return reload(db, appointment.id)
+        return result
 
     db.rollback()
     raise slot_unavailable()

@@ -9,6 +9,7 @@ from app.modules.auth.models import RefreshToken
 from app.modules.businesses.models import Business, BusinessInvitation, BusinessMember
 from app.modules.customers.models import Customer
 from app.modules.employees.models import Employee, EmployeeService
+from app.modules.idempotency.models import IdempotencyRecord
 from app.modules.schedules.models import (
     AvailabilityException,
     EmployeeBreak,
@@ -30,6 +31,7 @@ __all__ = [
     "EmployeeBreak",
     "EmployeeService",
     "EmployeeWorkingHours",
+    "IdempotencyRecord",
     "RefreshToken",
     "Service",
     "User",

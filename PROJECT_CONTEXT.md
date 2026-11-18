@@ -7,8 +7,8 @@
 > pick a service, employee (or "any") and a free slot, and book; they can view, cancel and
 > reschedule their appointments. Businesses see and manage appointments (confirm, complete,
 > no-show, cancel) and customers. Double booking is prevented by a PostgreSQL exclusion constraint,
-> verified with real concurrent transactions. Idempotency keys, notifications, caching and rate
-> limiting are Phase 5 — see the status table (§10).
+> verified with real concurrent transactions. Phase 5 has started: booking idempotency keys are
+> done; notifications, caching and rate limiting are next — see the status table (§10).
 
 ## Documentation map
 
@@ -341,7 +341,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 | 2 Auth & tenancy | users, register/login/refresh/logout, profile; businesses, memberships, RBAC deps, tenant isolation; public business discovery; frontend auth + business creation | auth & tenancy tests in TESTING.md pass | ☑ |
 | 3 Business management | employees, invitations, services, assignments, working hours, breaks, exceptions; dashboard pages for these | CRUD + permission tests pass | ☑ |
 | 4 Appointments | availability engine + endpoint, booking (specific/auto), exclusion constraint, transitions, cancel, reschedule, history, customers; booking wizard + customer pages | booking + concurrency tests pass | ☑ |
-| 5 Engineering | idempotency, Redis caching + invalidation, rate limiting, Celery notifications/reminders/cleanup, index verification with EXPLAIN ANALYZE, N+1 tests | related tests pass; EXPLAIN findings documented | ☐ |
+| 5 Engineering | idempotency, Redis caching + invalidation, rate limiting, Celery notifications/reminders/cleanup, index verification with EXPLAIN ANALYZE, N+1 tests | related tests pass; EXPLAIN findings documented | ◐ |
 | 6 Payments & dashboard | simulated payments/refunds, reports, dashboard overview/calendar, staff booking on behalf, customer search | tests pass; dashboard usable | ☐ |
 | 7 Refinement | security review, performance investigation, test gaps, docs review, seed data | all checklists green | ☐ |
 
@@ -378,10 +378,14 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **166 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **174 backend tests passing** (`docker compose run --rm api pytest`).
 
 ### Partially completed
-- (none)
+- ◐ **Phase 5 engineering:** idempotency for `POST /appointments` done (record in the same
+  transaction, replay, key-reuse detection, per-user scope, 24 h expiry with hourly Celery cleanup,
+  frontend sends a key per booking choice; migration `0005`; incl. concurrent double-submit test).
+  Pending: Redis caching + invalidation, rate limiting, notifications/reminders/stale-PENDING
+  expiry, EXPLAIN ANALYZE index verification.
 
 ### Pending
 - Phases 3–7. Rate limiting on login/register (marked RL in API.md) arrives in Phase 5.

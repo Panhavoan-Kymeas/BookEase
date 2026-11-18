@@ -108,7 +108,7 @@ Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum
 ### Appointments
 | Method | Path | Auth | Purpose | Phase |
 |---|---|---|---|---|
-| POST | `/appointments` | U RL | book (specific or automatic employee); `Idempotency-Key` | ✔ 4 (idempotency 5) |
+| POST | `/appointments` | U RL | book (specific or automatic employee); `Idempotency-Key` | ✔ 4 (idempotency ✔ 5) |
 | GET | `/appointments?scope=upcoming\|past&status=` | U | my appointments (paginated) | ✔ 4 |
 | GET | `/appointments/{appointment_id}` | C or S | details | ✔ 4 |
 | PATCH | `/appointments/{appointment_id}/cancel` | C or S(own)/A | cancel with reason | ✔ 4 |
@@ -164,7 +164,9 @@ Auth column: **—** public · **U** any authenticated user · **S/A/O** minimum
   default 7; `date_from` defaults to today in the business timezone). Not cached yet (Phase 5).
 - `POST /appointments` body: `business_id`, `service_id`, `start_at` (timezone-aware, on the
   business's slot grid), optional `employee_id` (omitted = automatic assignment), `customer_note`.
-  The `Idempotency-Key` header is **not implemented yet** (Phase 5).
+  Header `Idempotency-Key` (1–255 chars) is **required**; repeating it with the same body replays
+  the first `201` response with header `Idempotent-Replayed: true`; with a different body →
+  `422 IDEMPOTENCY_KEY_REUSED`. Failed requests don't consume the key. Keys expire after 24 h.
 - Appointment responses embed `business`, `service`, `employee`, `customer` as `{id, name}` plus
   `business_timezone`, loaded in the same query (no N+1; tested).
 - `/status` accepts `CONFIRMED`, `COMPLETED`, `NO_SHOW`; cancelling uses `/cancel`.
