@@ -34,3 +34,38 @@ export function addDaysISO(day: string, days: number): string {
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+
+/** Offset (ms) of `timeZone` from UTC at a given instant. */
+function offsetAt(instant: number, timeZone: string): number {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(new Date(instant))
+      .map((p) => [p.type, p.value]),
+  );
+  const asUTC = Date.UTC(
+    +parts.year!,
+    +parts.month! - 1,
+    +parts.day!,
+    +parts.hour!,
+    +parts.minute!,
+    +parts.second!,
+  );
+  return asUTC - instant;
+}
+
+/** UTC ISO instant of local midnight starting `day` (YYYY-MM-DD) in `timeZone` (DST-safe). */
+export function localMidnightUTC(day: string, timeZone: string): string {
+  const naive = Date.parse(`${day}T00:00:00Z`);
+  let instant = naive - offsetAt(naive, timeZone);
+  instant = naive - offsetAt(instant, timeZone); // second pass settles DST transitions
+  return new Date(instant).toISOString();
+}

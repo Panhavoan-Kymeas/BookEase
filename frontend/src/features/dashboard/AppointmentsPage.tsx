@@ -9,7 +9,7 @@ import { ErrorState } from "../../components/ui/ErrorState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Pagination } from "../../components/ui/Pagination";
 import { Spinner } from "../../components/ui/Spinner";
-import { addDaysISO, formatDateTime, todayISO } from "../../lib/time";
+import { addDaysISO, formatDateTime, localMidnightUTC, todayISO } from "../../lib/time";
 import { StatusBadge } from "../appointments/StatusBadge";
 import { hasRole, useDashboard } from "./BusinessContext";
 import { useEmployees } from "./staffHooks";
@@ -91,8 +91,8 @@ export function AppointmentsPage() {
   const [status, setStatus] = useState<AppointmentStatus | "">("");
   const [offset, setOffset] = useState(0);
   const filters = {
-    date_from: `${from}T00:00:00Z`,
-    date_to: `${addDaysISO(from, days)}T00:00:00Z`,
+    date_from: localMidnightUTC(from, business.timezone),
+    date_to: localMidnightUTC(addDaysISO(from, days), business.timezone),
     employee_id: employeeId || undefined,
     status: status || undefined,
     limit: LIMIT,
@@ -116,10 +116,7 @@ export function AppointmentsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Appointments"
-        subtitle={`Times shown in ${business.timezone}. Date filter in UTC days.`}
-      />
+      <PageHeader title="Appointments" subtitle={`Dates and times in ${business.timezone}.`} />
       <div className="flex flex-wrap items-end gap-2">
         <input
           type="date"

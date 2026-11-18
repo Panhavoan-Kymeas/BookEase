@@ -168,11 +168,7 @@ export function EmployeeDetailPage() {
         subtitle={employee.data.is_active ? undefined : "Inactive — not bookable"}
       />
       {isAdmin && (
-        <DetailsCard
-          key={employee.data.id}
-          businessId={business.id}
-          employee={employee.data}
-        />
+        <DetailsCard key={employee.data.id} businessId={business.id} employee={employee.data} />
       )}
       <ServicesCard
         key={employee.data.service_ids.join()}
