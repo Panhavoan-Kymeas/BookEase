@@ -1,6 +1,6 @@
 # Testing
 
-> **Status:** infrastructure implemented (Phase 1). The scenario table in §3 tracks coverage; a
+> **Status:** all required scenarios in §3 are covered (230 backend tests, 17 frontend tests). A
 > feature is only "done" in PROJECT_CONTEXT.md when its tests pass.
 
 ## 1. Strategy

@@ -3,15 +3,14 @@
 > **Start here.** This is the central, always-current description of the project: what it is, how it
 > is built, and exactly what state it is in. Detailed documents live in [`docs/`](docs/).
 >
-> **Current state (2026-11-18): Phase 4 (appointments) complete.** Customers can find a business,
-> pick a service, employee (or "any") and a free slot, and book; they can view, cancel and
-> reschedule their appointments. Businesses see and manage appointments (confirm, complete,
-> no-show, cancel) and customers. Double booking is prevented by a PostgreSQL exclusion constraint,
-> verified with real concurrent transactions. **Phase 5 (engineering) complete:** idempotency keys,
-> rate limiting, Redis caching, email notifications (outbox + Celery + Mailpit) and index
-> verification with EXPLAIN ANALYZE on 584k appointments. **Phase 6 complete:** simulated
-> payments and refunds, reports, dashboard overview/calendar, walk-in customers and staff booking.
-> Next: Phase 7 (hardening and polish) — see §10.
+> **Current state (2026-11-19): all phases (0–7) complete.** Customers find a business, pick a
+> service, employee (or "any") and a free slot, book, pay (simulated), reschedule and cancel.
+> Businesses manage staff, services, schedules and holidays, confirm and complete appointments,
+> book walk-ins, refund payments and see reports. Double booking is prevented by a PostgreSQL
+> exclusion constraint, verified with real concurrent transactions; idempotency keys, rate
+> limiting, Redis caching, an email outbox with Celery, and indexes verified with EXPLAIN ANALYZE.
+> Phase 7 added a security review ([docs/SECURITY.md](docs/SECURITY.md)), frontend tests, code
+> splitting and demo data. Remaining ideas are listed as technical debt in §10.
 
 ## Documentation map
 
@@ -347,9 +346,17 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 | 4 Appointments | availability engine + endpoint, booking (specific/auto), exclusion constraint, transitions, cancel, reschedule, history, customers; booking wizard + customer pages | booking + concurrency tests pass | ☑ |
 | 5 Engineering | idempotency, Redis caching + invalidation, rate limiting, Celery notifications/reminders/cleanup, index verification with EXPLAIN ANALYZE, N+1 tests | related tests pass; EXPLAIN findings documented | ☑ |
 | 6 Payments & dashboard | simulated payments/refunds, reports, dashboard overview/calendar, staff booking on behalf, customer search | tests pass; dashboard usable | ☑ |
-| 7 Refinement | security review, performance investigation, test gaps, docs review, seed data | all checklists green | ☐ |
+| 7 Refinement | security review, performance investigation, test gaps, docs review, seed data | all checklists green | ☑ |
 
 ### Completed
+- ☑ **Phase 7 refinement:** staff availability without minimum notice
+  (`GET /businesses/{id}/availability`, used by "New booking") done. Security review done
+  ([docs/SECURITY.md](docs/SECURITY.md)): security headers, 1 MB body limit, docs hidden and HSTS
+  in production, exact CORS lists, three unbounded inputs fixed; `test_security.py`. Demo seed data
+  (`backend/scripts/seed_demo.py`, `--reset`, refuses production) done. Route-level code splitting:
+  entry bundle 563 → 349 kB (110 kB gzip); dashboard, booking, account and form libraries load on
+  first visit, with a progress bar while a page downloads. Frontend tests with Vitest
+  (17 tests: timezone/DST helpers, money, API client refresh and errors, route guard, slot picker).
 - ☑ Requirements captured (`docs/REQUIREMENTS.md`)
 - ☑ Design documentation (all `docs/*.md`)
 - ☑ **Phase 6 payments & dashboard:** simulated payments done — `tok_success`/`tok_decline`,
@@ -409,20 +416,14 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   settings; pytest on real PostgreSQL (migrations-built schema, per-test rollback, model/migration
   drift check, downgrade/upgrade round trip); React/Vite/Tailwind/Router/TanStack Query shell with
   API client, error normalization and a live system-status widget.
-- Test suite: **221 backend tests passing** (`docker compose run --rm api pytest`).
+- Test suite: **230 backend tests** (`docker compose run --rm api pytest`) and **17 frontend
+  tests** (`docker compose exec frontend pnpm test`), all passing.
 
 ### Partially completed
-- ◐ **Phase 7 refinement:** staff availability without minimum notice
-  (`GET /businesses/{id}/availability`, used by "New booking") done. Security review done
-  ([docs/SECURITY.md](docs/SECURITY.md)): security headers, 1 MB body limit, docs hidden and HSTS
-  in production, exact CORS lists, three unbounded inputs fixed; `test_security.py`. Demo seed data
-  (`backend/scripts/seed_demo.py`, `--reset`, refuses production) done. Route-level code splitting:
-  entry bundle 563 → 349 kB (110 kB gzip); dashboard, booking, account and form libraries load on
-  first visit, with a progress bar while a page downloads. Frontend tests with Vitest
-  (17 tests: timezone/DST helpers, money, API client refresh and errors, route guard, slot picker).
+- (none)
 
 ### Pending
-- Phase 7 (security review, frontend tests, demo seed data, README/docs polish).
+- (none; see technical debt below for possible next steps)
 
 ### Known bugs
 - (none known)

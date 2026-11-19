@@ -21,7 +21,10 @@ TanStack Query · Tailwind · Docker Compose
 - **Redis** for versioned availability caching (invalidated after commit) and rate limiting.
   Both fail open if Redis is down.
 - **Indexes verified with `EXPLAIN ANALYZE`** on 584k appointments; one query sped up 28×.
-- **221 backend tests** on real PostgreSQL: concurrency, tenancy, query counts and query plans.
+- **230 backend tests** on real PostgreSQL (concurrency, tenancy, query counts, query plans) and
+  17 frontend tests.
+- **Security review** with hardening (headers, input bounds, body limit): see
+  [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Diagrams
 
@@ -65,10 +68,11 @@ demo logins, e.g. `owner@demo.example.com` / `demo-password-123`:
 docker compose exec api python -m scripts.seed_demo          # add --reset to recreate
 ```
 
-Run the backend tests:
+Run the tests:
 
 ```bash
-docker compose run --rm api pytest
+docker compose run --rm api pytest      # backend, real PostgreSQL
+docker compose exec frontend pnpm test  # frontend
 ```
 
 Payments are **simulated**: use test card `tok_success` or `tok_decline`. No real money moves.
@@ -90,7 +94,7 @@ Payments are **simulated**: use test card `tok_success` or `tok_decline`. No rea
 
 ## Status
 
-Phases 0–6 are complete: foundation, auth and tenancy, staff and schedules, booking, engineering
-(idempotency, caching, rate limiting, notifications, index tuning), payments, reports and
-dashboard. Phase 7 (hardening and polish) is in progress. See
+All phases (0–7) are complete: foundation, auth and tenancy, staff and schedules, booking,
+engineering (idempotency, caching, rate limiting, notifications, index tuning), payments, reports
+and dashboard, and hardening (security review, frontend tests, code splitting, demo data). See
 [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md#10-implementation-plan-and-status) for details.
