@@ -416,7 +416,9 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   (`GET /businesses/{id}/availability`, used by "New booking") done. Security review done
   ([docs/SECURITY.md](docs/SECURITY.md)): security headers, 1 MB body limit, docs hidden and HSTS
   in production, exact CORS lists, three unbounded inputs fixed; `test_security.py`. Demo seed data
-  (`backend/scripts/seed_demo.py`, `--reset`, refuses production) done.
+  (`backend/scripts/seed_demo.py`, `--reset`, refuses production) done. Route-level code splitting:
+  entry bundle 563 → 349 kB (110 kB gzip); dashboard, booking, account and form libraries load on
+  first visit, with a progress bar while a page downloads.
 
 ### Pending
 - Phase 7 (security review, frontend tests, demo seed data, README/docs polish).
@@ -436,7 +438,6 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 - Starlette deprecates `httpx` for its TestClient in favour of `httpx2`; the switch was deferred
   until that package's provenance is verified (tests currently emit one deprecation warning).
 - Docker images are development images (dev dependencies, `--reload`); no production image yet.
-- Frontend bundle is a single chunk (> 500 kB warning); route-level lazy loading planned in Phase 7.
 - Concurrent refresh from two browser tabs can trip reuse detection and log the user out
   (see ENGINEERING_DECISIONS.md D6).
 - No frontend automated tests yet (only typecheck/lint/build); backend tests cover the API.

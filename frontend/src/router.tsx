@@ -1,67 +1,136 @@
+import type { ComponentType } from "react";
 import { createBrowserRouter } from "react-router";
 
 import { RequireAuth } from "./auth/RequireAuth";
 import { RootLayout } from "./components/layout/RootLayout";
-import { AcceptInvitationPage } from "./features/account/AcceptInvitationPage";
-import { AccountPage } from "./features/account/AccountPage";
-import { MyAppointmentsPage } from "./features/appointments/MyAppointmentsPage";
-import { BookingPage } from "./features/booking/BookingPage";
-import { LoginPage } from "./features/account/LoginPage";
-import { RegisterPage } from "./features/account/RegisterPage";
-import { CreateBusinessPage } from "./features/dashboard/CreateBusinessPage";
-import { AppointmentsPage } from "./features/dashboard/AppointmentsPage";
-import { CalendarPage } from "./features/dashboard/CalendarPage";
-import { CustomersPage } from "./features/dashboard/CustomersPage";
-import { DashboardLayout } from "./features/dashboard/DashboardLayout";
-import { EmployeeDetailPage } from "./features/dashboard/EmployeeDetailPage";
-import { EmployeesPage } from "./features/dashboard/EmployeesPage";
-import { HolidaysPage } from "./features/dashboard/HolidaysPage";
-import { MembersPage } from "./features/dashboard/MembersPage";
-import { MyBusinessesPage } from "./features/dashboard/MyBusinessesPage";
-import { OverviewPage } from "./features/dashboard/OverviewPage";
-import { PaymentsPage } from "./features/dashboard/PaymentsPage";
-import { ServicesPage } from "./features/dashboard/ServicesPage";
-import { SettingsPage } from "./features/dashboard/SettingsPage";
-import { BusinessProfilePage } from "./features/discovery/BusinessProfilePage";
+import { Spinner } from "./components/ui/Spinner";
 import { DiscoverPage } from "./features/discovery/DiscoverPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RouteErrorPage } from "./pages/RouteErrorPage";
-import { StatusPage } from "./pages/StatusPage";
+
+/**
+ * Code splitting: pages outside the public entry points load on first visit, so visitors who only
+ * browse never download the dashboard. Each import is its own chunk (cached by the browser).
+ */
+function page<K extends string>(
+  load: () => Promise<Record<K, ComponentType>>,
+  name: K,
+): () => Promise<{ Component: ComponentType }> {
+  return async () => ({ Component: (await load())[name] });
+}
 
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
     errorElement: <RouteErrorPage />,
+    // Shown while the code of a lazy page opened directly (deep link, reload) is downloading.
+    hydrateFallbackElement: (
+      <div className="flex min-h-screen items-center justify-center">
+        <Spinner />
+      </div>
+    ),
     children: [
       { index: true, element: <DiscoverPage /> },
-      { path: "b/:businessId", element: <BusinessProfilePage /> },
-      { path: "b/:businessId/book", element: <BookingPage /> },
-      { path: "login", element: <LoginPage /> },
-      { path: "register", element: <RegisterPage /> },
-      { path: "status", element: <StatusPage /> },
+      {
+        path: "b/:businessId",
+        lazy: page(() => import("./features/discovery/BusinessProfilePage"), "BusinessProfilePage"),
+      },
+      {
+        path: "b/:businessId/book",
+        lazy: page(() => import("./features/booking/BookingPage"), "BookingPage"),
+      },
+      { path: "login", lazy: page(() => import("./features/account/LoginPage"), "LoginPage") },
+      {
+        path: "register",
+        lazy: page(() => import("./features/account/RegisterPage"), "RegisterPage"),
+      },
+      { path: "status", lazy: page(() => import("./pages/StatusPage"), "StatusPage") },
       {
         element: <RequireAuth />,
         children: [
-          { path: "account", element: <AccountPage /> },
-          { path: "appointments", element: <MyAppointmentsPage /> },
-          { path: "invitations/accept", element: <AcceptInvitationPage /> },
-          { path: "dashboard", element: <MyBusinessesPage /> },
-          { path: "dashboard/new", element: <CreateBusinessPage /> },
+          {
+            path: "account",
+            lazy: page(() => import("./features/account/AccountPage"), "AccountPage"),
+          },
+          {
+            path: "appointments",
+            lazy: page(
+              () => import("./features/appointments/MyAppointmentsPage"),
+              "MyAppointmentsPage",
+            ),
+          },
+          {
+            path: "invitations/accept",
+            lazy: page(
+              () => import("./features/account/AcceptInvitationPage"),
+              "AcceptInvitationPage",
+            ),
+          },
+          {
+            path: "dashboard",
+            lazy: page(() => import("./features/dashboard/MyBusinessesPage"), "MyBusinessesPage"),
+          },
+          {
+            path: "dashboard/new",
+            lazy: page(
+              () => import("./features/dashboard/CreateBusinessPage"),
+              "CreateBusinessPage",
+            ),
+          },
           {
             path: "dashboard/:businessId",
-            element: <DashboardLayout />,
+            lazy: page(() => import("./features/dashboard/DashboardLayout"), "DashboardLayout"),
             children: [
-              { index: true, element: <OverviewPage /> },
-              { path: "settings", element: <SettingsPage /> },
-              { path: "members", element: <MembersPage /> },
-              { path: "appointments", element: <AppointmentsPage /> },
-              { path: "calendar", element: <CalendarPage /> },
-              { path: "customers", element: <CustomersPage /> },
-              { path: "payments", element: <PaymentsPage /> },
-              { path: "employees", element: <EmployeesPage /> },
-              { path: "employees/:employeeId", element: <EmployeeDetailPage /> },
-              { path: "services", element: <ServicesPage /> },
-              { path: "holidays", element: <HolidaysPage /> },
+              {
+                index: true,
+                lazy: page(() => import("./features/dashboard/OverviewPage"), "OverviewPage"),
+              },
+              {
+                path: "settings",
+                lazy: page(() => import("./features/dashboard/SettingsPage"), "SettingsPage"),
+              },
+              {
+                path: "members",
+                lazy: page(() => import("./features/dashboard/MembersPage"), "MembersPage"),
+              },
+              {
+                path: "appointments",
+                lazy: page(
+                  () => import("./features/dashboard/AppointmentsPage"),
+                  "AppointmentsPage",
+                ),
+              },
+              {
+                path: "calendar",
+                lazy: page(() => import("./features/dashboard/CalendarPage"), "CalendarPage"),
+              },
+              {
+                path: "customers",
+                lazy: page(() => import("./features/dashboard/CustomersPage"), "CustomersPage"),
+              },
+              {
+                path: "payments",
+                lazy: page(() => import("./features/dashboard/PaymentsPage"), "PaymentsPage"),
+              },
+              {
+                path: "employees",
+                lazy: page(() => import("./features/dashboard/EmployeesPage"), "EmployeesPage"),
+              },
+              {
+                path: "employees/:employeeId",
+                lazy: page(
+                  () => import("./features/dashboard/EmployeeDetailPage"),
+                  "EmployeeDetailPage",
+                ),
+              },
+              {
+                path: "services",
+                lazy: page(() => import("./features/dashboard/ServicesPage"), "ServicesPage"),
+              },
+              {
+                path: "holidays",
+                lazy: page(() => import("./features/dashboard/HolidaysPage"), "HolidaysPage"),
+              },
             ],
           },
         ],

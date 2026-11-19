@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useNavigate, useNavigation } from "react-router";
 
 import { useAuth } from "../../auth/AuthContext";
 
@@ -8,9 +8,18 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 export function RootLayout() {
   const { status, user, logout } = useAuth();
   const navigate = useNavigate();
+  // Lazy pages download on first visit; show progress instead of a frozen screen meanwhile.
+  const loading = useNavigation().state === "loading";
 
   return (
     <div className="flex min-h-screen flex-col">
+      {loading && (
+        <div
+          role="progressbar"
+          aria-label="Loading page"
+          className="fixed inset-x-0 top-0 z-50 h-0.5 animate-pulse bg-indigo-500"
+        />
+      )}
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
           <Link to="/" className="text-lg font-bold text-indigo-600">
