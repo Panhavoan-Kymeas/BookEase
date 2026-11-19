@@ -147,6 +147,9 @@ frontend/
 - All times are displayed in the **business** timezone (with the zone shown), not the browser's.
 - Every data view handles loading, error (with retry) and empty states via shared components.
 - API error envelope → typed `ApiError`; field-level `details` mapped onto form fields.
+- **Code splitting by route** (`router.tsx`): only the shell and the discover page are in the entry
+  bundle; every other page is a React Router `lazy` route loaded on first visit (shared libraries
+  such as the form stack get their own chunk). Entry bundle 349 kB / 110 kB gzip.
 
 ## 4. Why a modular monolith, and the scaling path
 
