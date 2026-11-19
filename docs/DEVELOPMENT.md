@@ -108,7 +108,7 @@ deterministic, only touches `@demo.example.com` users and `demo-*` businesses, s
 ```bash
 docker compose run --rm api pytest                      # backend tests (see TESTING.md)
 docker compose run --rm api ruff check . && docker compose run --rm api ruff format --check .
-cd frontend && pnpm lint && pnpm typecheck && pnpm format:check && pnpm build
+cd frontend && pnpm lint && pnpm typecheck && pnpm format:check && pnpm test && pnpm build
 ```
 
 ## 4a. Diagrams

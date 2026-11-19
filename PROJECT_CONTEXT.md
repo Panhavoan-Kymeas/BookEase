@@ -418,7 +418,8 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   in production, exact CORS lists, three unbounded inputs fixed; `test_security.py`. Demo seed data
   (`backend/scripts/seed_demo.py`, `--reset`, refuses production) done. Route-level code splitting:
   entry bundle 563 → 349 kB (110 kB gzip); dashboard, booking, account and form libraries load on
-  first visit, with a progress bar while a page downloads.
+  first visit, with a progress bar while a page downloads. Frontend tests with Vitest
+  (17 tests: timezone/DST helpers, money, API client refresh and errors, route guard, slot picker).
 
 ### Pending
 - Phase 7 (security review, frontend tests, demo seed data, README/docs polish).
@@ -430,9 +431,8 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 - (none)
 
 ### Missing tests
-- Frontend has no automated tests yet (typecheck, lint and build only; flows verified manually
-  against the API). Remaining backend scenarios are listed in
-  [docs/TESTING.md](docs/TESTING.md#3-required-scenarios-from-the-brief).
+- Frontend tests cover the logic-heavy parts (dates, money, API client, route guard, slot picker);
+  pages and forms are verified manually against the API, with no end-to-end browser tests.
 
 ### Technical debt
 - Starlette deprecates `httpx` for its TestClient in favour of `httpx2`; the switch was deferred
@@ -440,7 +440,6 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
 - Docker images are development images (dev dependencies, `--reload`); no production image yet.
 - Concurrent refresh from two browser tabs can trip reuse detection and log the user out
   (see ENGINEERING_DECISIONS.md D6).
-- No frontend automated tests yet (only typecheck/lint/build); backend tests cover the API.
 
 ### Decisions confirmed by the project owner (2026-11-18)
 - D1 sync SQLAlchemy · D5 `/public/...` prefix for unauthenticated reads · booking requires an

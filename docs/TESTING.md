@@ -12,6 +12,7 @@
 | Concurrency | Simultaneous bookings / payments using threads with separate DB connections | real PostgreSQL, committed data |
 | Jobs | Celery task functions called directly; duplicate execution; retry/failure paths | real PostgreSQL; email backend replaced by an in-memory fake |
 | Query behaviour | Query-count assertions on critical endpoints; `EXPLAIN` checks for key queries | real PostgreSQL |
+| Frontend | Vitest: business-timezone date helpers (DST), money formatting, API client (single-flight refresh on 401, session expiry, error envelope, network errors), route guard, slot picker (grouping by business day, staff vs public endpoint) | jsdom, `fetch`/API mocked; no backend needed |
 
 SQLite is never used: exclusion constraints, `tstzrange`, partial indexes and `SKIP LOCKED` are
 PostgreSQL-specific and are exactly what must be tested.
@@ -135,4 +136,5 @@ uv run pytest --cov=app             # coverage
 ```
 
 Linting/type checks: `uv run ruff check . && uv run ruff format --check .`;
-frontend: `pnpm lint && pnpm typecheck && pnpm build`.
+frontend: `pnpm lint && pnpm typecheck && pnpm test && pnpm build`
+(in Docker: `docker compose exec frontend pnpm test`).

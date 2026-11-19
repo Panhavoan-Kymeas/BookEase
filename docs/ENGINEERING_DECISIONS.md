@@ -89,8 +89,13 @@ each with a concrete reason:
 - `react-hook-form` + `zod` — form state and client-side validation with typed schemas.
 - `openapi-typescript` (dev) — generates TS types from the FastAPI OpenAPI schema so API types are
   never hand-duplicated.
-- `date-fns` + `date-fns-tz` — date arithmetic and rendering times in the **business** timezone
-  *(to be added with the booking UI in Phase 4).*
+- No date library: times are rendered in the **business** timezone with the built-in
+  `Intl.DateTimeFormat` (`src/lib/time.ts`, including a DST-safe local-midnight helper). The
+  originally planned `date-fns` / `date-fns-tz` turned out unnecessary and were not added.
+- `vitest` + `jsdom` + `@testing-library/react` + `@testing-library/dom` (dev, Phase 7) — the
+  frontend had no automated tests. Vitest runs on the existing Vite config (same plugins and
+  module resolution as the app, no separate Babel/Jest setup); Testing Library tests components
+  the way a user sees them (roles and text, not internals); jsdom provides the DOM.
 - No component library: a handful of small Tailwind components in `src/components/ui/`.
 
 ### D10. No PostgreSQL Row-Level Security — *Accepted*
