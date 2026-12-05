@@ -15,6 +15,7 @@ import { StatusBadge } from "../appointments/StatusBadge";
 import { hasRole, useDashboard } from "./BusinessContext";
 import { NewBookingCard } from "./NewBookingCard";
 import { useEmployees } from "./staffHooks";
+import { TextButton } from "../../components/ui/TextButton";
 
 const LIMIT = 25;
 const STATUSES: AppointmentStatus[] = ["PENDING", "CONFIRMED", "CANCELLED", "COMPLETED", "NO_SHOW"];
@@ -33,50 +34,33 @@ function Actions({ appointment, canManage }: { appointment: Appointment; canMana
   });
   if (!canManage) return null;
   const started = new Date(appointment.start_at) <= new Date();
-  const link = "text-xs text-indigo-600 hover:underline disabled:opacity-50";
   const busy = setStatus.isPending || cancel.isPending;
   const error = setStatus.error ?? cancel.error;
   return (
     <div className="flex flex-wrap gap-2">
       {appointment.status === "PENDING" && (
-        <button
-          type="button"
-          className={link}
-          disabled={busy}
-          onClick={() => setStatus.mutate("CONFIRMED")}
-        >
-          confirm
-        </button>
+        <TextButton disabled={busy} onClick={() => setStatus.mutate("CONFIRMED")}>
+          Confirm
+        </TextButton>
       )}
       {appointment.status === "CONFIRMED" && started && (
         <>
-          <button
-            type="button"
-            className={link}
-            disabled={busy}
-            onClick={() => setStatus.mutate("COMPLETED")}
-          >
-            complete
-          </button>
-          <button
-            type="button"
-            className={link}
-            disabled={busy}
-            onClick={() => setStatus.mutate("NO_SHOW")}
-          >
-            no-show
-          </button>
+          <TextButton disabled={busy} onClick={() => setStatus.mutate("COMPLETED")}>
+            Complete
+          </TextButton>
+          <TextButton disabled={busy} onClick={() => setStatus.mutate("NO_SHOW")}>
+            No-show
+          </TextButton>
         </>
       )}
       {(appointment.status === "PENDING" || appointment.status === "CONFIRMED") && (
-        <button
-          type="button"
-          className="text-xs text-red-600 hover:underline"
+        <TextButton
+          tone="danger"
           disabled={busy}
           onClick={() => window.confirm("Cancel this appointment?") && cancel.mutate()}
         >
-          cancel
-        </button>
+          Cancel
+        </TextButton>
       )}
       {error && <span className="text-xs text-red-600">{error.message}</span>}
     </div>

@@ -31,6 +31,7 @@ with a default or short (< 32 chars) `SECRET_KEY`.
 | `TRUSTED_PROXIES` | comma-separated proxy IPs allowed to set `X-Forwarded-For` | empty |
 | `RATE_LIMIT_ENABLED` | Redis fixed-window rate limiting | `true` |
 | `CACHE_ENABLED` | Redis cache for public availability | `true` |
+| `VITE_DEMO_LOGINS` | frontend build flag: show the clickable demo accounts on the login page outside development (for a deployed demo; never for real users) | unset |
 | `API_HOST_PORT`, `DB_HOST_PORT`, `REDIS_HOST_PORT`, `FRONTEND_HOST_PORT`, `MAILPIT_UI_HOST_PORT` | host port mappings | `8001`, `5432`, `6380`, `5173`, `8025` |
 
 > **Port note:** host ports `6379` and `8000` were already taken on the original development
@@ -102,7 +103,8 @@ auto-confirm, clinic without), staff with weekly hours and lunch breaks, walk-in
 public holiday, and appointments from 3 weeks ago to 2 weeks ahead with payments. It is
 deterministic, only touches `@demo.example.com` users and `demo-*` businesses, skips if present
 (`--reset` recreates) and refuses to run in production. Password for all demo logins:
-`demo-password-123`.
+`demo-password-123`. In development the login page lists the demo accounts (click to fill in);
+the list lives in `frontend/src/features/account/demoAccounts.ts` and must match the script.
 
 ## 4. Quality checks
 ```bash

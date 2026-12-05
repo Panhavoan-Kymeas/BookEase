@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { Initials } from "../../components/ui/Initials";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Pagination } from "../../components/ui/Pagination";
@@ -64,17 +65,21 @@ export function DiscoverPage() {
               <li key={business.id}>
                 <Link
                   to={`/b/${business.id}`}
-                  className="block h-full rounded-lg border border-slate-200 bg-white p-4 shadow-sm hover:border-indigo-300"
+                  className="flex h-full gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-indigo-300"
                 >
-                  <p className="font-semibold">{business.name}</p>
-                  <p className="text-sm text-slate-500">
-                    {[business.city, business.country].filter(Boolean).join(", ") || "—"}
-                  </p>
-                  {business.description && (
-                    <p className="mt-2 line-clamp-2 text-sm text-slate-600">
-                      {business.description}
+                  <Initials name={business.name} />
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900">{business.name}</p>
+                    <p className="text-sm text-slate-500">
+                      {[business.city, business.country].filter(Boolean).join(", ") || "—"}
                     </p>
-                  )}
+                    {business.description && (
+                      <p className="mt-2 line-clamp-2 text-sm text-slate-600">
+                        {business.description}
+                      </p>
+                    )}
+                    <p className="mt-3 text-sm font-medium text-indigo-600">View &amp; book →</p>
+                  </div>
                 </Link>
               </li>
             ))}

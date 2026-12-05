@@ -6,6 +6,7 @@ import { Card } from "../../components/ui/Card";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Spinner } from "../../components/ui/Spinner";
 import { useCreateInvitation, useInvitations, useRevokeInvitation } from "./staffHooks";
+import { TextButton } from "../../components/ui/TextButton";
 
 export function InvitationsCard({ businessId, isOwner }: { businessId: string; isOwner: boolean }) {
   const invitations = useInvitations(businessId);
@@ -78,13 +79,9 @@ export function InvitationsCard({ businessId, isOwner }: { businessId: string; i
                   {inv.email} · {inv.role} · <span className="text-slate-500">{inv.status}</span>
                 </span>
                 {inv.status === "PENDING" && (
-                  <button
-                    type="button"
-                    className="text-xs text-red-600 hover:underline"
-                    onClick={() => revoke.mutate(inv.id)}
-                  >
-                    revoke
-                  </button>
+                  <TextButton tone="danger" onClick={() => revoke.mutate(inv.id)}>
+                    Revoke
+                  </TextButton>
                 )}
               </li>
             ))}

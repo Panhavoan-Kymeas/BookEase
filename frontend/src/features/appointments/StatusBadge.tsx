@@ -1,13 +1,20 @@
 import type { AppointmentStatus } from "../../api/types";
 
-const styles: Record<AppointmentStatus, string> = {
-  PENDING: "bg-amber-100 text-amber-800",
-  CONFIRMED: "bg-emerald-100 text-emerald-800",
-  CANCELLED: "bg-slate-200 text-slate-600",
-  COMPLETED: "bg-indigo-100 text-indigo-800",
-  NO_SHOW: "bg-red-100 text-red-700",
+const STYLES: Record<AppointmentStatus, [label: string, classes: string]> = {
+  PENDING: ["Pending", "bg-amber-50 text-amber-800 ring-amber-200"],
+  CONFIRMED: ["Confirmed", "bg-emerald-50 text-emerald-800 ring-emerald-200"],
+  CANCELLED: ["Cancelled", "bg-slate-100 text-slate-600 ring-slate-200"],
+  COMPLETED: ["Completed", "bg-indigo-50 text-indigo-800 ring-indigo-200"],
+  NO_SHOW: ["No-show", "bg-red-50 text-red-700 ring-red-200"],
 };
 
 export function StatusBadge({ status }: { status: AppointmentStatus }) {
-  return <span className={`rounded px-2 py-0.5 text-xs ${styles[status]}`}>{status}</span>;
+  const [label, classes] = STYLES[status];
+  return (
+    <span
+      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${classes}`}
+    >
+      {label}
+    </span>
+  );
 }

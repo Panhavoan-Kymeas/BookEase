@@ -22,7 +22,13 @@ export function RootLayout() {
       )}
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4">
-          <Link to="/" className="text-lg font-bold text-indigo-600">
+          <Link to="/" className="flex items-center gap-2 text-lg font-bold text-slate-900">
+            <span
+              aria-hidden="true"
+              className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-600 text-sm text-white"
+            >
+              B
+            </span>
             BookEase
           </Link>
           <nav className="flex flex-1 items-center gap-1">

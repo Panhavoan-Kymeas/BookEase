@@ -207,7 +207,10 @@ def _appointments(
                         status = S.CONFIRMED
                 customer = rng.choice(customers)
                 # Booked 1-10 days ahead (never in the future): realistic history and reports.
-                booked_at = min(start - timedelta(days=rng.randint(1, 10)), now)
+                booked_at = min(
+                    start - timedelta(days=rng.randint(1, 10)),
+                    now - timedelta(minutes=rng.randint(30, 6 * 24 * 60)),  # spread, not "now"
+                )
                 appointment = Appointment(
                     created_at=booked_at,
                     updated_at=booked_at,

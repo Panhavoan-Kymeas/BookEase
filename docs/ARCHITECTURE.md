@@ -146,6 +146,9 @@ frontend/
   calls `/auth/refresh` (cookie) to restore the session.
 - All times are displayed in the **business** timezone (with the zone shown), not the browser's.
 - Every data view handles loading, error (with retry) and empty states via shared components.
+- Visual style: plain Tailwind with a few shared pieces (`Card`, `Button`, `TextButton` for row
+  actions, `StatusBadge`, `Initials` avatars); indigo accent on slate neutrals, no component
+  library or icon set.
 - API error envelope → typed `ApiError`; field-level `details` mapped onto form fields.
 - **Code splitting by route** (`router.tsx`): only the shell and the discover page are in the entry
   bundle; every other page is a React Router `lazy` route loaded on first visit (shared libraries

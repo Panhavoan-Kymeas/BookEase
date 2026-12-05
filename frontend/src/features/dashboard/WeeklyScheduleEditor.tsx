@@ -7,6 +7,7 @@ import { Card } from "../../components/ui/Card";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Spinner } from "../../components/ui/Spinner";
 import { useReplaceWeekly, useWeekly } from "./staffHooks";
+import { TextButton } from "../../components/ui/TextButton";
 
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -99,16 +100,15 @@ function Editor({ initial, ...props }: Props & { initial: Row[] }) {
                       className="rounded px-2 py-1 ring-1 ring-slate-300"
                     />
                     {props.editable && (
-                      <button
-                        type="button"
-                        className="text-xs text-red-600 hover:underline"
+                      <TextButton
+                        tone="danger"
                         onClick={() => {
                           setSaved(false);
                           setRows(rows.filter((_, i) => i !== index));
                         }}
                       >
-                        remove
-                      </button>
+                        Remove
+                      </TextButton>
                     )}
                   </div>
                 ))}

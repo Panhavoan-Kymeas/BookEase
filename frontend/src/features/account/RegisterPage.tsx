@@ -41,8 +41,11 @@ export function RegisterPage() {
   });
 
   return (
-    <div className="mx-auto max-w-sm">
-      <h1 className="text-2xl font-bold">Create an account</h1>
+    <div className="mx-auto max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <h1 className="text-2xl font-bold tracking-tight">Create an account</h1>
+      <p className="mt-1 text-sm text-slate-600">
+        One account to book anywhere and run your business.
+      </p>
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
         <FormError message={formError} />
         <TextField

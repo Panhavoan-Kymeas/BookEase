@@ -6,6 +6,7 @@ import { Card } from "../../components/ui/Card";
 import { ErrorState } from "../../components/ui/ErrorState";
 import { Spinner } from "../../components/ui/Spinner";
 import { useCreateException, useDeleteException, useExceptions } from "./staffHooks";
+import { TextButton } from "../../components/ui/TextButton";
 
 interface Props {
   businessId: string;
@@ -75,14 +76,13 @@ export function ExceptionsCard({ businessId, employeeId, editable, title }: Prop
                 {e.reason && <span className="text-slate-500"> · {e.reason}</span>}
               </span>
               {editable && (employeeId ? e.employee_id !== null : true) && (
-                <button
-                  type="button"
-                  className="text-xs text-red-600 hover:underline"
+                <TextButton
+                  tone="danger"
                   disabled={remove.isPending}
                   onClick={() => remove.mutate(e.id)}
                 >
-                  remove
-                </button>
+                  Remove
+                </TextButton>
               )}
             </li>
           ))}

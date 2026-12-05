@@ -11,12 +11,18 @@ import { Spinner } from "../../components/ui/Spinner";
 import { formatMoney } from "../../lib/money";
 import { formatDateTime } from "../../lib/time";
 import { useDashboard } from "./BusinessContext";
+import { TextButton } from "../../components/ui/TextButton";
 
 const LIMIT = 25;
+const STATUS_LABEL: Record<PaymentStatus, string> = {
+  SUCCEEDED: "Paid",
+  FAILED: "Failed",
+  REFUNDED: "Refunded",
+};
 const STATUS_STYLE: Record<PaymentStatus, string> = {
-  SUCCEEDED: "bg-emerald-100 text-emerald-800",
-  FAILED: "bg-red-100 text-red-700",
-  REFUNDED: "bg-slate-200 text-slate-700",
+  SUCCEEDED: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  FAILED: "bg-red-50 text-red-700 ring-red-200",
+  REFUNDED: "bg-slate-100 text-slate-700 ring-slate-200",
 };
 
 function RefundButton({ payment }: { payment: Payment }) {
@@ -32,14 +38,13 @@ function RefundButton({ payment }: { payment: Payment }) {
   if (payment.status !== "SUCCEEDED") return null;
   return (
     <>
-      <button
-        type="button"
-        className="text-xs text-red-600 hover:underline disabled:opacity-50"
+      <TextButton
+        tone="danger"
         disabled={refund.isPending}
         onClick={() => window.confirm("Refund this payment (simulated)?") && refund.mutate()}
       >
-        refund
-      </button>
+        Refund
+      </TextButton>
       {refund.isError && <span className="ml-2 text-xs text-red-600">{refund.error.message}</span>}
     </>
   );
@@ -95,8 +100,10 @@ export function PaymentsPage() {
                   <td className="p-3">{formatDateTime(p.created_at, business.timezone)}</td>
                   <td>{formatMoney(p.amount, p.currency)}</td>
                   <td>
-                    <span className={`rounded px-2 py-0.5 text-xs ${STATUS_STYLE[p.status]}`}>
-                      {p.status}
+                    <span
+                      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${STATUS_STYLE[p.status]}`}
+                    >
+                      {STATUS_LABEL[p.status]}
                     </span>
                     {p.failure_reason && (
                       <span className="ml-1 text-xs text-slate-500">{p.failure_reason}</span>
