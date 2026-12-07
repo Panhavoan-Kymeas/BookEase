@@ -5,7 +5,7 @@
 > Alembic migrations, and update the ER diagram in
 > [../PROJECT_CONTEXT.md](../PROJECT_CONTEXT.md#4-database-design).
 > Full crow's foot ERD with every column: [diagrams/erd.drawio.png](diagrams/erd.drawio.png),
-> regenerated from the live schema with `scripts/diagrams/build.sh erd`.
+> editable in draw.io (the diagram is embedded in the PNG).
 
 ## 1. Conventions
 

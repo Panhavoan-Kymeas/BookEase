@@ -115,13 +115,10 @@ cd frontend && pnpm lint && pnpm typecheck && pnpm format:check && pnpm test && 
 
 ## 4a. Diagrams
 
-`docs/diagrams/*.drawio.png` are exported by draw.io with the diagram embedded, so they also open
-for editing in draw.io. Regenerate with `scripts/diagrams/build.sh` (standard-library Python plus
-draw.io desktop, `drawio` on PATH or the Flatpak; needs the `db` container running and migrated).
-ERD tables are placed by hand (`LAYOUT` in `erd.py`, each child next to its parent; adjust it when
-adding a table) and the lines are routed automatically (`router.py`, grid A* that avoids overlaps). After a migration run `scripts/diagrams/build.sh erd`, which rebuilds only the ERD from
-the live schema. The use-case and user-flow diagrams are also generated, but if you edit them in
-draw.io, don't regenerate them (that would overwrite your edits).
+`docs/diagrams/*.drawio.png` are PNG exports from draw.io with the diagram embedded, so each file
+opens for editing in draw.io (desktop or app.diagrams.net) and can be saved back as the same PNG.
+After a migration, update the affected tables in `erd.drawio.png` along with the Mermaid ER
+diagram in PROJECT_CONTEXT.md.
 
 ## 5. Conventions
 - Python: ruff (lint + format, line length 100), type hints everywhere, `snake_case`.
