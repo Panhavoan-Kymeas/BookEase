@@ -82,7 +82,6 @@ Payments are **simulated**: use test card `tok_success` or `tok_decline`. No rea
 | Read | For |
 |---|---|
 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | Start here: overview, status, plan |
-| [docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md) | Reading order, code tour, likely questions |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layers, request flow, scaling path |
 | [docs/DATABASE.md](docs/DATABASE.md) | Tables, constraints, index verification |
 | [docs/BUSINESS_LOGIC.md](docs/BUSINESS_LOGIC.md) | Availability, booking, payments, notifications |

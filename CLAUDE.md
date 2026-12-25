@@ -1,8 +1,7 @@
 # Working rules for AI-assisted development
 
 Read [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) first — it is the source of truth for the current
-state, design and plan. The original brief is in [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)
-(sections 9.3 and 11 contain mandatory documentation and working rules).
+state, design and plan.
 
 Every task:
 1. Inspect existing docs and code before changing anything; never overwrite work you don't understand.

@@ -16,7 +16,6 @@
 
 | Document | Contents |
 |---|---|
-| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Original project brief (verbatim) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Containers, backend/frontend structure, module rules, request lifecycle |
 | [docs/DATABASE.md](docs/DATABASE.md) | Every table and column, constraints, indexes with justification, overlap constraint |
 | [docs/API.md](docs/API.md) | API conventions, error format, endpoint catalogue |
@@ -357,7 +356,7 @@ Legend: ☐ pending · ◐ partial · ☑ done (implementation **and** tests com
   entry bundle 563 → 349 kB (110 kB gzip); dashboard, booking, account and form libraries load on
   first visit, with a progress bar while a page downloads. Frontend tests with Vitest
   (17 tests: timezone/DST helpers, money, API client refresh and errors, route guard, slot picker).
-- ☑ Requirements captured (`docs/REQUIREMENTS.md`)
+- ☑ Requirements captured
 - ☑ Design documentation (all `docs/*.md`)
 - ☑ **Phase 6 payments & dashboard:** simulated payments done — `tok_success`/`tok_decline`,
   amount from the price snapshot, appointment row lock + partial unique index against double
